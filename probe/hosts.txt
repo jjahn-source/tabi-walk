@@ -1,0 +1,159 @@
+== https://overpass-api.de/api/status
+HTTP/2 406 
+server: nginx
+date: Sun, 06 Dec 2026 09:01:23 GMT
+content-type: text/html
+content-length: 156
+
+<html>
+<head><title>406 Not Acceptable</title></head>
+<body>
+<center><h1>406 Not Acceptable</h1></center>
+<hr><center>nginx</center>
+</body>
+</html>
+
+== https://overpass.kumi.systems/api/status
+HTTP/1.1 500 Internal Server Error
+Server: nginx/1.30.7
+Date: Sun, 06 Dec 2026 09:01:26 GMT
+Content-Type: text/html; charset=iso-8859-1
+Content-Length: 606
+Connection: keep-alive
+
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+<html><head>
+<title>500 Internal Server Error</title>
+</head><body>
+<h1>Internal Server Error</h1>
+<p>The server encountered an internal error or
+misconfiguration and was unable to complete
+your request.</p>
+<p>Please contact the server administrator at 
+ webmaster@localhost to inform them of the time this error occurred,
+ and the actions you performed just before this error.</p>
+<p>More information about this error may be available
+in the server error log.</p>
+<hr>
+<address>Apache/2.4.65 (Debian) Server at overpass Port 80</address>
+</body></html>
+
+== https://api.plateauview.mlit.go.jp/datacatalog/plateau-datasets
+HTTP/2 200 
+cache-control: no-cache, must-revalidate
+content-type: application/json
+etag: W/"e9ab03fd9b7514c478a18ea65a7b4714"
+vary: Origin,Origin,Accept-Encoding
+x-request-id: UfRHZyUcRykHBacFDDSohHNHKWYzXlYv
+date: Sun, 06 Dec 2026 09:01:27 GMT
+server: Google Frontend
+via: 1.1 google
+alt-svc: h3=":443"; ma=2592000
+
+{
+  "datasets": [
+    {
+      "id": "01100_fld_natl_ishikarigawa_atsubetsugawa_l1",
+      "name": "洪水浸水想定区域モデル 石狩川水系厚別川（国管理区間）（札幌市）",
+      "pref": "北海道",
+      "pref_code": "01",
+      "city": "札幌市",
+      "city_code": "01100",
+      "ward": null,
+      "ward_code": null,
+      "type": "洪水浸水想定区域モデル",
+      "type_en": "fld",
+      "url": "https://assets.cms.plateau.reearth.io/assets/bd/bba8b9-d119-4e36-b905-12ba58673fc1/01100_sapporo-shi_city_2020_citygml_7_op_fld_natl_ishikarigawa_atsubetsugawa_3dtiles_l1_no_texture/tileset.json",
+      "file_size": 32727842,
+      "composite_url": null,
+      "layers": null,
+      "year": 2020,
+      "registration_year": 2024,
+      "spec": "4.1",
+      "format": "3D Tiles",
+      "format_version": "1.0",
+      "lod": null,
+      "texture": false,
+      "crs": "JGD2011",
+      "attribute_set": "DEFAULT"
+    },
+    {
+      "id": "01100_fld_natl_ishikarigawa_atsubetsugawa_l2",
+      "name": "洪水浸水想定区域モデル 石狩川水系厚別川（国管理区間）（札幌市）",
+      "pref": "北海道",
+      "pref_code": "01",
+      "city": "札幌市",
+      "city_code": "01100",
+      "ward": null,
+      "ward_code": null,
+      "type": "洪水浸水想定区域モデル",
+      "type_en": "fld",
+      "url": "https://assets.cms.plateau.reearth.io/assets/81/8ea6d4-6bc2-40a7-9d13-3b4585d6efb9/01100_sapporo-shi_city_2020_citygml_7_op_fld_natl_ishikarigawa_atsubetsugawa_3dtiles_l2_no_texture/tileset.json",
+      "file_size": 39739030,
+      "composite_url": null,
+      "layers": null,
+      "year": 2020,
+      "registration_year": 2024,
+      "spec": "4.1",
+      "format": "3D Tiles",
+      "format_version": "1.0",
+      "lod": null,
+      "texture": false,
+      "crs": "JGD2011",
+      "attribute_set": "DEFAULT"
+    },
+    {
+      "id": "01100_fld_natl_ishikarigawa_ishikarigawa_l1",
+      "name": "洪水浸水想定区域モデル 石狩川水系石狩川下流（国管理区間）（札幌市）",
+      "pref": "北海道",
+      "pref_code": "01",
+      "city": "札幌市",
+      "city_code": "01100",
+      "ward": null,
+      "ward_code": null,
+      "type": "洪水浸水想定区域モデル",
+      "type_en": "fld",
+      "url": "https://assets.cms.plateau.reearth.io/assets/2a/20f174-627c-4f87-9b5f-c136382d4fe0/01100_sapporo-shi_city_2020_citygml_7_op_fld_natl_ishikarigawa_ishikarigawa_3dtiles_l1_no_texture/tileset.json",
+      "file_size": 86881700,
+      "composite_url": null,
+      "layers": null,
+      "year": 2020,
+      "registration_year": 2024,
+      "spec": "4.1",
+      "format": "3D Tiles",
+      "format_version": "1.0",
+      "lod": null,
+      "texture": false,
+      "crs": "JGD2011",
+      "attribute_set": "DEFAULT"
+    },
+    {
+      "id": "01100_fld_natl_ishikarigawa_ishikarigawa_l2",
+      "name": "洪水浸水想定区域モデル 石狩川水系石狩川下流（国管理区間）（�
+== https://api.plateauview.mlit.go.jp/datacatalog/citygml/13116
+HTTP/2 200 
+content-type: application/json
+vary: Origin,Origin,Accept-Encoding
+x-request-id: RxCOgMtproVeHvDyQYpWfYwntrloHsuR
+date: Sun, 06 Dec 2026 09:01:29 GMT
+server: Google Frontend
+via: 1.1 google
+alt-svc: h3=":443"; ma=2592000
+
+{"cities":[{"cityCode":"13116","cityName":"豊島区","year":2025,"registrationYear":2025,"spec":"5.0","url":"https://assets.cms.plateau.reearth.io/assets/cc/d90677-ae87-4718-8899-f6131004cfa5/13116_toshima-ku_pref_2025_citygml_1_op.zip","files":{"bldg":[{"code":"53394556","maxLod":2,"url":"https://assets.cms.plateau.reearth.io/assets/cc/d90677-ae87-4718-8899-f6131004cfa5/13116_toshima-ku_pref_2025_citygml_1_op/udx/bldg/53394556_bldg_6697_op.gml","fileSize":54657957,"features":3169,"lod0":3169,"lod1":3169,"lod2":500,"lod3":0,"lod4":0},{"code":"53394557","maxLod":1,"url":"https://assets.cms.plateau.reearth.io/assets/cc/d90677-ae87-4718-8899-f6131004cfa5/13116_toshima-ku_pref_2025_citygml_1_op/udx/bldg/53394557_bldg_6697_op.gml","fileSize":44334638,"features":3437,"lod0":3437,"lod1":3437,"lod2":0,"lod3":0,"lod4":0},{"code":"53394564","maxLod":1,"url":"https://assets.cms.plateau.reearth.io/assets/cc/d90677-ae87-4718-8899-f6131004cfa5/13116_toshima-ku_pref_2025_citygml_1_op/udx/bldg/53394564_bldg_6697_op.gml","fileSize":56509574,"features":4414,"lod0":4414,"lod1":4414,"lod2":0,"lod3":0,"lod4":0},{"code":"53394565","maxLod":1,"url":"https://assets.cms.plateau.reearth.io/assets/cc/d90677-ae87-4718-8899-f6131004cfa5/13116_toshima-ku_pref_2025_citygml_1_op/udx/bldg/53394565_bldg_6697_op.gml","fileSize":60400179,"features":4727,"lod0":4727,"lod1":4727,"lod2":0,"lod3":0,"lod4":0},{"code":"53394566","maxLod":2,"url":"https://assets.cms.plateau.reearth.io/assets/cc/d90677-ae87-4718-8899-f6131004cfa5/13116_toshima-ku_pref_2025_citygml_1_op/udx/bldg/53394566_bldg_6697_op.gml","fileSize":42289535,"features":3072,"lod0":3072,"lod1":3072,"lod2":73,"lod3":0,"lod4":0},{"code":"53394567","maxLod":2,"url":"https://assets.cms.plateau.reearth.io/assets/cc/d90677-ae87-4718-8899-f6131004cfa5/13116_toshima-ku_pref_2025_citygml_1_op/udx/bldg/53394567_bldg_6697_op.gml","fileSize":57962580,"features":4145,"lod0":4145,"lod1":4145,"lod2":223,"lod3":0,"lod4":0},{"code":"53394568","maxLod":1,"url":"https://assets.cms.plateau.reearth.io/assets/cc/d90677-ae87-4718-8899-f6131004cfa5/13116_toshima-ku_pref_2025_citygml_1_op/udx/bldg/53394568_bldg_6697_op.gml","fileSize":34355469,"features":2715,"lod0":2715,"lod1":2715,"lod2":0,"lod3":0,"lod4":0},{"code":"53394574","maxLod":1,"url":"https://assets.cms.plateau.reearth.io/assets/cc/d90677-ae87-4718-8899-f6131004cfa5/13116_toshima-ku_pref_2025_citygml_1_op/udx/bldg/53394574_bldg_6697_op.gml","fileSize":71033302,"features":5668,"lod0":5668,"lod1":5668,"lod2":0,"lod3":0,"lod4":0},{"code":"53394575","maxLod":1,"url":"https://assets.cms.plateau.reearth.io/assets/cc/d90677-ae87-4718-8899-f6131004cfa5/13116_toshima-ku_pref_2025_citygml_1_op/udx/bldg/53394575_bldg_6697_op.gml","fileSize":72061227,"features":5803,"lod0":5803,"lod1":5803,"lod2":0,"lod3":0,"lod4":0},{"code":"53394576","maxLod":2,"url":"https://assets.cms.plateau.reearth.io/assets/cc/d90677-ae87-4718-8899-f6131004cfa5/13116_toshima-ku_pref_2025_citygml_1_op/udx/bldg/53394576_bldg_6
+== https://www.geospatial.jp/ckan/api/3/action/package_search?q=plateau%20toshima
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+Content-Length: 210
+Connection: keep-alive
+Access-Control-Allow-Origin: *
+Cache-Control: public, max-age=0, must-revalidate
+Date: Sun, 06 Dec 2026 09:01:30 GMT
+Server: Apache
+Vary: Cookie
+X-Cache: Miss from cloudfront
+Via: 1.1 cb8ef8ab2cbd348b17e5331233140ba8.cloudfront.net (CloudFront)
+X-Amz-Cf-Pop: IAD61-P11
+X-Amz-Cf-Id: dTUqzzsHPjdLmrZ2KibDjIc2vBMWwFkrDbGpiMtyaEGcL8RXuxAW-w==
+
+{"help": "https://www.geospatial.jp/ckan/api/3/action/help_show?name=package_search", "success": true, "result": {"count": 0, "facets": {}, "results": [], "sort": "metadata_modified desc", "search_facets": {}}}
