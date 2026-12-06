@@ -70,7 +70,14 @@ const trail = []; // breadcrumbs for followers
 let crewVisible = 7;
 
 // ambient pedestrians
-const npcs = Array.from({ length: 14 }, (_, k) => { const c = makeChibi(CREW_LOOKS[(k + 3) % 8], { scale: 0.92 }); c.visible = false; c.userData.dir = Math.random() * 6.28; scene.add(c); return c; });
+// Tokyo in December dresses in black, navy, grey and camel, so the crew's bright coats stand out
+const LOCAL_COATS = [0x1d1d22, 0x23283a, 0x3a3a40, 0x5b5f66, 0x8a7458, 0xb8a58a, 0x2e3b2e, 0x6b2a2a, 0xd9d4c8];
+const npcs = Array.from({ length: 28 }, (_, k) => {
+  const r = (n) => (Math.sin(k * 91.7 + n * 13.1) * 0.5 + 0.5);
+  const look = { coat: LOCAL_COATS[k % LOCAL_COATS.length], pants: [0x1d1d22, 0x2b2f3a, 0x4a4a50][k % 3], hair: [0x15100e, 0x2a1e1a, 0x4a3226, 0x8a8a8a][Math.floor(r(1) * 4)],
+    hat: r(2) < 0.25 ? 'beanie' : null, hatCol: 0x2a2a30, scarf: [0x8a1f2a, 0xd9d4c8, 0x3a4a6a, 0x9a7a4a][Math.floor(r(3) * 4)] };
+  const c = makeChibi(look, { scale: 0.88 + r(4) * 0.12, bag: r(5) < 0.3 }); c.visible = false; c.userData.dir = Math.random() * 6.28; c.userData.base = c.scale.x; c.userData.speed = 1.1 + r(6) * 0.6; scene.add(c); return c;
+});
 
 // ------------------------------------------------------------------ camera rig + input
 const rig = { yaw: Math.PI * 0.85, pitch: 0.62, dist: 14, fp: false, target: new THREE.Vector3() };
@@ -284,18 +291,21 @@ function frame(now) {
     animateChibi(c, dt, Math.min(3, d * 2));
   });
   // ambient pedestrians around the player
+  const crowd = realOn ? npcs.length : 14, lift = realOn && realDelta != null ? realDelta : 0;
   npcs.forEach((n, i) => {
     const u = n.userData;
+    if (i >= crowd) { n.visible = false; return; }
+    if (realOn) n.scale.setScalar(u.base * 1.7); else n.scale.setScalar(u.base);
     if (!n.visible || n.position.distanceTo(pos) > 120) {
       const a = Math.random() * 6.28, r = 40 + Math.random() * 60;
       const x = pos.x + Math.cos(a) * r, z = pos.z + Math.sin(a) * r;
-      if (!world.blocked(x, z) && world.tileAt(x, z)) { n.position.set(x, world.groundAt(x, z), z); n.visible = !transit.active; u.dir = Math.random() * 6.28; }
+      if (!world.blocked(x, z) && world.tileAt(x, z)) { n.position.set(x, world.groundAt(x, z) + lift, z); n.visible = !transit.active; u.dir = Math.random() * 6.28; }
       return;
     }
-    const nx = n.position.x + Math.sin(u.dir) * 1.3 * dt, nz = n.position.z + Math.cos(u.dir) * 1.3 * dt;
+    const nx = n.position.x + Math.sin(u.dir) * u.speed * dt, nz = n.position.z + Math.cos(u.dir) * u.speed * dt;
     if (world.blocked(nx, nz) || Math.random() < dt * 0.08) u.dir += Math.PI * (0.5 + Math.random());
     else { n.position.x = nx; n.position.z = nz; }
-    n.position.y = world.groundAt(n.position.x, n.position.z); n.rotation.y = u.dir; animateChibi(n, dt, 0.5);
+    n.position.y = world.groundAt(n.position.x, n.position.z) + lift; n.rotation.y = u.dir; animateChibi(n, dt, 0.5);
     void i;
   });
   // camera
@@ -325,7 +335,7 @@ function frame(now) {
     const pitch = Math.min(1.3, rig.pitch + squeeze * 0.75);
     if (squeeze > 0.2) d = Math.max(d, 4 * squeeze);
     camera.position.set(rig.target.x + Math.sin(rig.yaw) * Math.cos(pitch) * d, rig.target.y + Math.sin(pitch) * d, rig.target.z + Math.cos(rig.yaw) * Math.cos(pitch) * d);
-    const gy = deck ? deck.y + 1 : world.groundAt(camera.position.x, camera.position.z) + 1;
+    const gy = deck ? deck.y + 1 : world.groundAt(camera.position.x, camera.position.z) + 1 + (realOn && realDelta != null ? realDelta : 0);
     if (camera.position.y < gy) camera.position.y = gy;
     camera.lookAt(rig.target);
   }
@@ -364,7 +374,9 @@ function frame(now) {
   if (real) {
     const sunset = dayOf().sunset ? toMin(dayOf().sunset) / 60 : 16.5;
     const dusk = THREE.MathUtils.clamp(1 - Math.abs(S.clock / 60 - sunset) / 1.3, 0, 1);
-    real.update(dt, current.reg, pos.x, pos.z, pos.y, shared.night.value, dusk, performance.now());
+    const v0 = real.version;
+    real.update(dt, current.reg, pos.x, pos.z, deck ? pos.y : world.groundAt(pos.x, pos.z), shared.night.value, dusk, performance.now());
+    if (real.version !== v0) { realDelta = null; realGroundAt = 0; }
   }
   const pr = !!real?.active;
   if (pr !== realOn) {
@@ -903,5 +915,5 @@ async function view(d, i, o = {}) {
   if (o.yaw != null) rig.yaw = o.yaw; rig.dist = o.dist ?? 26; rig.pitch = o.pitch ?? 0.68;
   return { name: st.name, reg: L.reg };
 }
-window.__tw = { S, world, pos, rig, playDay, jump, input, route, menu, view, get real() { return real && { active: real.active, failed: real.failed, errors: real.errors, tiles: real.tiles.visibleTiles.size, offset: real.offset, attrib: real.attributions() }; }, mg: (id) => MINIGAMES[id].play(ui, S, { sfx }), get state() { return S; } };
+window.__tw = { S, world, pos, rig, playDay, jump, input, route, menu, view, get real() { return real && { active: real.active, failed: real.failed, errors: real.errors, tiles: real.tiles.visibleTiles.size, offset: real.offset && Math.round(real.offset), delta: realDelta && +realDelta.toFixed(1), py: +pos.y.toFixed(1), cy: +camera.position.y.toFixed(1), ...real.stats(), attrib: real.attributions() }; }, mg: (id) => MINIGAMES[id].play(ui, S, { sfx }), get state() { return S; } };
 void haversine; void bearing; void FUJI; void REGIONS; void setKimono; void ICON; void walkSkip; void jumpToken; void fmtTime;

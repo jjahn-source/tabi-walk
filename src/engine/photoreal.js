@@ -57,7 +57,7 @@ export class Photoreal {
     flip.add(tiles.group);
     this.tiles = tiles;
     this.ray = new THREE.Raycaster(); this.ray.firstHitOnly = true;
-    this.lastProbe = 0; this._o = new THREE.Vector3(); this._d = new THREE.Vector3();
+    this.lastProbe = 0; this.version = 0; this._o = new THREE.Vector3(); this._d = new THREE.Vector3();
   }
 
   get active() { return this.calibrated && !this.failed; }
@@ -69,7 +69,7 @@ export class Photoreal {
     this.anchor = { reg, x, z };
     this.holder.position.set(x, this.offset ?? 0, z);
     this.holder.updateMatrixWorld(true);
-    if (moved) { this.calibrated = false; this.holder.visible = false; this.offset = null; }
+    if (moved) { this.calibrated = false; this.holder.visible = false; this.offset = null; this.version++; }
   }
 
   // ground height of the real city under (x, z), in game metres (null if no tile there yet)
@@ -84,7 +84,7 @@ export class Photoreal {
     }
     if (hits.length < 3) return null;
     hits.sort((a, b) => a - b);
-    return hits[1]; // second lowest: shrugs off one bad sample through a gap
+    return hits[Math.floor((hits.length - 1) / 2) - 1] ?? hits[0]; // just under the median: street, not roof or hole
   }
 
   // the real ground under (x, z): cast down from just above the current height so awnings,
@@ -147,8 +147,9 @@ export class Photoreal {
       if (hitY != null) {
         const raw = hitY - this.holder.position.y; // the city's own height for this spot
         const want = groundY - raw;
-        if (this.offset == null || Math.abs(want - this.offset) > 25) this.offset = want;
-        else this.offset += (want - this.offset) * 0.25;
+        // snap (no easing): a slow slide would leave the crew floating or sunk while it moves.
+        // Coarse tiles come first and can be tens of metres off, so keep measuring and re-snap.
+        if (this.offset == null || Math.abs(want - this.offset) > 1.5) { this.offset = want; this.version++; }
         this.holder.position.y = this.offset;
         if (!this.calibrated) { this.calibrated = true; this.holder.visible = true; this.justCalibrated = true; }
       }
@@ -156,6 +157,11 @@ export class Photoreal {
     // a little lift: aerial photos are shot from above and streets come out dark
     this.tint.setRGB(1.16, 1.13, 1.08).lerp(DUSK, dusk * 0.45).lerp(NIGHT, night);
     for (const m of this.mats) m.color.copy(this.tint);
+  }
+
+  stats() {
+    const st = this.tiles.stats ?? {};
+    return { down: st.downloading, parse: st.parsing, vis: st.visible, act: st.active, used: st.used, failed: st.failed, y: Math.round(this.holder.position.y), cal: this.calibrated };
   }
 
   attributions() {

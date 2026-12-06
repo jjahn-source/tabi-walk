@@ -40,9 +40,17 @@ for (const [label, d, i, o] of SHOTS) {
     if (d != null) info = await page.evaluate(([d, i, o]) => window.__tw.view(d, i, o), [d, i, o ?? {}]);
     // let the real city stream in and refine
     await page.waitForFunction(() => window.__tw.real?.active || window.__tw.real?.failed, null, { timeout: 60000 }).catch(() => {});
-    await page.waitForTimeout(d == null ? 20000 : 35000);
+    // then until nothing is downloading or parsing for a few seconds (max ~70 s)
+    const trace = [];
+    for (let k = 0, calm = 0; k < 35 && calm < 3; k++) {
+      await page.waitForTimeout(2000);
+      const r = await page.evaluate(() => window.__tw.real);
+      trace.push(r && `${r.down}/${r.parse}/${r.vis}${r.cal ? '' : '?'}`);
+      calm = r && r.active && !r.down && !r.parse ? calm + 1 : 0;
+    }
+    await page.waitForTimeout(1500);
     await page.screenshot({ path: `shots/${label}.png` });
-    report.shots.push({ label, info, real: await page.evaluate(() => window.__tw.real), secs: Math.round((Date.now() - t0) / 1000) });
+    report.shots.push({ label, info, real: await page.evaluate(() => window.__tw.real), trace: trace.join(' '), secs: Math.round((Date.now() - t0) / 1000) });
   } catch (e) { report.shots.push({ label, error: String(e).slice(0, 300) }); }
   console.log(label, JSON.stringify(report.shots.at(-1)));
 }
