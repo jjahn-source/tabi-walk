@@ -23,7 +23,8 @@ export function toon(color = 0xffffff, opts = {}) {
 // Buildings: toon + procedural windows that light up at night. Vertex colour carries the wall colour,
 // vertex colour alpha is not used; a per-building seed rides in uv.x.
 export function buildingMaterial() {
-  const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, flatShading: true });
+  const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
+  m.defines = { FLAT_SHADED: '' }; // faceted normals from screen derivatives; vertices stay shared
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uNight = shared.night;
     sh.vertexShader = sh.vertexShader

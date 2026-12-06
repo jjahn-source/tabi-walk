@@ -182,7 +182,7 @@ function buildTile(data, bin, i, j, regionBase, reg) {
       const x = p.getX(q) + ox + TILE / 2, z = p.getZ(q) - on - TILE / 2;
       p.setXYZ(q, x, ground(x, -z) - 0.05, z);
     }
-    geo.computeVertexNormals();
+    upNormals(geo);
     const groundMat = data.empty ? mats.grass : mats.ground;
     const m = new THREE.Mesh(geo, groundMat); m.receiveShadow = false;
     group.add(m);
@@ -199,7 +199,7 @@ function buildTile(data, bin, i, j, regionBase, reg) {
     }
     if (!V) return null;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); upNormals(g);
     const m = new THREE.Mesh(g, mat); group.add(m); return m;
   };
   const byKind = (k) => (data.green ?? []).filter((g) => g.k === k);
@@ -245,7 +245,7 @@ function buildTile(data, bin, i, j, regionBase, reg) {
     }
     if (!V) return;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); upNormals(g);
     group.add(new THREE.Mesh(g, mat));
   };
   ribbonMesh(ribbons.walk, mats.walk, 0.06);
@@ -482,6 +482,7 @@ function buildTile(data, bin, i, j, regionBase, reg) {
   };
 }
 
+function upNormals(g) { const n = new Float32Array(g.attributes.position.count * 3); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); }
 function rasterTri(grid, pos, q, ox, on) {
   const ax = (pos[q * 3] - ox) / CELL, an = (-pos[q * 3 + 2] - on) / CELL;
   const bx = (pos[q * 3 + 3] - ox) / CELL, bn = (-pos[q * 3 + 5] - on) / CELL;
