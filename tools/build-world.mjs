@@ -15,13 +15,17 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import draco3d from 'draco3dgltf';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { DAYS, ST } from '../src/data/trip.js';
+import { osmBlock, haveOsmium } from './osm-local.mjs';
 import { REGIONS, TILE, regionOf, toLocal, toLatLng, haversine, tileOf, tileKey, ecefToGeodetic } from '../src/lib/geo.js';
 
 const OUT = 'public/world';
+const QV = 'q2'; // bump when the Overpass query changes so cached answers are not reused
 const CACHE = '.cache';
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')).map(([k, v]) => [k, v ?? true]));
 const report = { started: new Date().toISOString(), warnings: [], regions: {}, snaps: [], legs: 0 };
+const GHA = !!process.env.GITHUB_ACTIONS;
 const warn = (m) => { console.warn('WARN', m); report.warnings.push(m); };
+const notice = (m) => { console.log(GHA ? `::notice::${m}` : m); };
 const UA = 'tabi-walk/0.1 (github.com/jjahn-source/tabi-walk; trip game world builder)';
 
 // ------------------------------------------------------------------ fetch with cache + retries
@@ -392,6 +396,8 @@ await fs.mkdir(OUT, { recursive: true });
 const index = { generated: new Date().toISOString(), tile: TILE, regions: {}, snaps: {}, legs: {}, entrances: {}, attribution: [
   'Buildings: Project PLATEAU, MLIT Japan (CC BY 4.0)', 'Map data © OpenStreetMap contributors (ODbL)', 'Elevation: GSI Japan (国土地理院)'] };
 try { await plateauCatalog(); } catch (e) { warn('PLATEAU catalog unavailable: ' + e.message); }
+const useOsmium = !args.overpass && (await haveOsmium());
+notice(`OpenStreetMap source: ${useOsmium ? 'Geofabrik extracts via osmium' : 'Overpass API'}`);
 
 for (const [reg, set] of Object.entries(need)) {
   console.log(`\n==== ${reg}`);
@@ -399,7 +405,7 @@ for (const [reg, set] of Object.entries(need)) {
   report.regions[reg] = R;
   const comps = components(set);
   const tileData = {}; // key -> {roads:[], rails:[], water:[], green:[], pois:[], ent:[], trees:[], lamps:[], vend:[], bus:[], blds:[], aerial:[] }
-  for (const k of set) tileData[k] = { roads: [], rails: [], water: [], green: [], pois: [], ent: [], trees: [], lamps: [], vend: [], bus: [], blds: [], aerial: [], stations: [] };
+  for (const k of set) tileData[k] = { roads: [], rails: [], water: [], green: [], pois: [], ent: [], trees: [], lamps: [], vend: [], bus: [], blds: [], aerial: [], stations: [], cross: [], sig: [] };
   const graph = { nodes: new Map(), adj: new Map() }; // walking graph over the whole region
   const allPois = [], allEnt = [], allStations = [];
   const usePlateau = !!catalog && !args['skip-plateau'] && reg !== 'nara';
@@ -409,9 +415,20 @@ for (const [reg, set] of Object.entries(need)) {
   for (const [ci, comp] of comps.entries()) {
     const bb = tilesBBox(reg, comp);
     let j;
-    try { j = await overpass(osmQuery(bb, !usePlateau), `${reg}_${ci}_${bb.s.toFixed(4)}_${bb.w.toFixed(4)}_${comp.length}${usePlateau ? '' : 'b'}`); }
-    catch (e) { warn(`OSM failed for ${reg} block ${ci}: ${e.message}`); continue; }
+    const okey = `${reg}_${ci}_${bb.s.toFixed(4)}_${bb.w.toFixed(4)}_${comp.length}${usePlateau ? '' : 'b'}`;
+    if (useOsmium) {
+      try { j = await osmBlock(reg, bb, !usePlateau, `${QV}_${okey}`); }
+      catch (e) { warn(`osmium failed for ${reg} block ${ci}, trying Overpass: ${e.message}`); }
+    }
+    if (!j) {
+      try { j = await overpass(osmQuery(bb, !usePlateau), okey); }
+      catch (e) { warn(`OSM failed for ${reg} block ${ci}: ${e.message}`); continue; }
+    }
     console.log(`osm ${reg}#${ci}: ${j.elements.length} elements`);
+    if (!useOsmium) try {
+      const x = await overpass(`[out:json][timeout:120];(node["highway"~"^(crossing|traffic_signals)$"](${bb.s.toFixed(6)},${bb.w.toFixed(6)},${bb.n.toFixed(6)},${bb.e.toFixed(6)}););out qt;`, `${QV}x_${reg}_${ci}_${bb.s.toFixed(4)}_${bb.w.toFixed(4)}_${comp.length}`);
+      j.elements.push(...x.elements);
+    } catch (e) { warn(`crossings ${reg}#${ci}: ${e.message}`); }
     for (const el of j.elements) {
       const t = el.tags || {};
       if (el.type === 'way' && el.geometry) {
@@ -482,6 +499,8 @@ for (const [reg, set] of Object.entries(need)) {
           allStations.push(s); if (k) tileData[k].stations.push(s);
         } else if (t.natural === 'tree') { if (k) tileData[k].trees.push([P.x, P.n]); }
         else if (t.highway === 'street_lamp') { if (k) tileData[k].lamps.push([P.x, P.n]); }
+        else if (t.highway === 'crossing') { if (k) tileData[k].cross.push([P.x, P.n]); }
+        else if (t.highway === 'traffic_signals') { if (k) tileData[k].sig.push([P.x, P.n]); }
         else if (t.amenity === 'vending_machine') { if (k) tileData[k].vend.push([P.x, P.n]); }
         else if (t.highway === 'bus_stop') { if (k) tileData[k].bus.push({ ...P, name: t['name:en'] || t.name || '', ja: t.name || '' }); }
         else if (t.name) {
@@ -491,7 +510,7 @@ for (const [reg, set] of Object.entries(need)) {
         }
       }
     }
-    await sleep(1500);
+    if (!useOsmium) await sleep(1500);
   }
   R.osmPois = allPois.length; R.entrances = allEnt.length; R.graphNodes = graph.nodes.size;
 
@@ -572,7 +591,9 @@ for (const [reg, set] of Object.entries(need)) {
       for (const comp of components(new Set(empty))) {
         const bb = tilesBBox(reg, comp);
         try {
-          const jb = await overpass(`[out:json][timeout:180];way["building"](${bb.s},${bb.w},${bb.n},${bb.e});out geom qt;`, `${reg}_bld_${bb.s.toFixed(4)}_${bb.w.toFixed(4)}_${comp.length}`);
+          const bkey = `${reg}_bld_${bb.s.toFixed(4)}_${bb.w.toFixed(4)}_${comp.length}`;
+          const jb = useOsmium ? await osmBlock(reg, bb, true, `${QV}_${bkey}`) : await overpass(`[out:json][timeout:180];way["building"](${bb.s},${bb.w},${bb.n},${bb.e});out geom qt;`, bkey);
+          jb.elements = jb.elements.filter((el) => el.type === 'way' && el.geometry && el.tags?.building);
           for (const el of jb.elements) {
             if (!el.geometry || el.geometry.length < 4) continue; const t = el.tags || {};
             const ring = ringLocal(reg, el.geometry).slice(0, -1); const c = centroid(ring); const k = tileOfPoint(c[0], c[1]);
@@ -635,7 +656,7 @@ for (const [reg, set] of Object.entries(need)) {
     const json = {
       i, j, base: tb,
       roads: T.roads, rails: T.rails, water: T.water, green: T.green, aerial: T.aerial,
-      pois: dedupePois(T.pois), ent: T.ent, stations: T.stations, trees: T.trees, lamps: T.lamps, vend: T.vend, bus: T.bus,
+      pois: dedupePois(T.pois), ent: T.ent, stations: T.stations, trees: T.trees, lamps: T.lamps, vend: T.vend, bus: T.bus, cross: T.cross, sig: T.sig,
       elev: elev[k] ? elev[k].map((v) => Math.round((v - tb) * 10)) : null,
       bld: meta.length ? { V, I: idx.length, meta } : null,
     };
@@ -653,7 +674,7 @@ for (const [reg, set] of Object.entries(need)) {
   }
   R.bytes = bytes;
   index.regions[reg] = { ...REGIONS[reg], base: R.baseElev, tiles: Object.fromEntries([...set].map((k) => [k, R.tiles[k].b])) };
-  console.log(`${reg}: ${set.size} tiles, ${R.buildings} PLATEAU buildings, ${R.osmBuildings} OSM buildings, ${(bytes / 1e6).toFixed(1)} MB`);
+  notice(`${reg}: ${set.size} tiles, ${R.buildings} PLATEAU buildings, ${R.osmBuildings} OSM buildings, ${R.osmPois} named places, ${R.entrances} station exits, ${(bytes / 1e6).toFixed(1)} MB`);
 
   // ---- snap stops to named places, pick station exits, route walks
   for (const p of points.filter((q) => regionOf(q.lat, q.lng) === reg)) {
@@ -770,5 +791,6 @@ function astar(graph, nearestNode, A, B) {
 await fs.writeFile(path.join(OUT, 'index.json'), JSON.stringify(index));
 report.finished = new Date().toISOString();
 await fs.writeFile(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
-console.log('\nwarnings:', report.warnings.length);
+notice(`done: ${report.legs} routed walks, ${report.snaps.length} stops matched to named places, ${report.warnings.length} warnings`);
+if (GHA) for (const w of report.warnings.slice(0, 8)) console.log(`::warning::${w}`);
 console.log('done');

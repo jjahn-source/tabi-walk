@@ -185,7 +185,8 @@ export const MINIGAMES = {
           const min = 17 * 60 + 10 + ((ang * 10) % 30);
           x.fillStyle = '#fff8e7'; x.fillRect(0, 0, 600, 600);
           x.strokeStyle = '#15121a'; x.lineWidth = 10; x.beginPath(); x.arc(300, 300, 220, 0, 7); x.stroke();
-          x.fillStyle = '#3fb34f'; x.beginPath(); x.moveTo(300, 300); x.arc(300, 300, 210, -Math.PI / 2 + (15 / 30) * 2 * Math.PI - 0.33, -Math.PI / 2 + (25 / 30) * 2 * Math.PI - 0.33 * 0); x.fill();
+          x.fillStyle = '#3fb34f'; x.beginPath(); x.moveTo(300, 300); x.arc(300, 300, 210, -Math.PI / 2 + (15 / 30) * 2 * Math.PI, -Math.PI / 2 + (25 / 30) * 2 * Math.PI); x.closePath(); x.fill();
+          x.fillStyle = '#15121a'; x.font = font(18); x.textAlign = 'center'; for (const [lab, mm] of [['17:10', 0], ['17:20', 10], ['17:30', 20]]) { const aa = -Math.PI / 2 + (mm / 30) * 2 * Math.PI; x.fillText(lab, 300 + Math.cos(aa) * 245, 306 + Math.sin(aa) * 245); }
           const a = -Math.PI / 2 + ((min - 17 * 60 - 10) / 30) * Math.PI * 2;
           x.strokeStyle = '#e8323c'; x.lineWidth = 12; x.beginPath(); x.moveTo(300, 300); x.lineTo(300 + Math.cos(a) * 190, 300 + Math.sin(a) * 190); x.stroke();
           x.fillStyle = '#15121a'; x.font = font(60, 900); x.textAlign = 'center'; x.fillText(`${Math.floor(min / 60)}:${String(Math.floor(min % 60)).padStart(2, '0')}`, 300, 320);

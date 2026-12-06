@@ -176,12 +176,18 @@ export class Landmarks {
       this.fuji.visible = night < 0.85;
     } else this.fuji.visible = false;
   }
-  placeFuji(camPos, reg) {
+  fujiBearing(reg, p) {
+    if (reg !== 'tokyo' && reg !== 'hakone') return null;
+    const [fx, fn] = toLocal(reg, FUJI.lat, FUJI.lng); const a = (Math.atan2(fx - p.x, fn + p.z) * 180) / Math.PI;
+    const dirs = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
+    return dirs[Math.round((((a % 360) + 360) % 360) / 45) % 8];
+  }
+  placeFuji(camPos, reg, groundY = camPos.y - 40) {
     if (!this.fuji.visible) return;
     const [fx, fn] = toLocal(reg, FUJI.lat, FUJI.lng);
     const dx = fx - camPos.x, dz = -fn - camPos.z; const D = Math.hypot(dx, dz);
     const R = 2600; const k = R / D;
-    this.fuji.position.set(camPos.x + dx * k, camPos.y - 40, camPos.z + dz * k);
+    this.fuji.position.set(camPos.x + dx * k, groundY - 50, camPos.z + dz * k);
     const h = (3776 * k) * 1.35 + 40; // a little exaggerated so you can find it
     this.fuji.scale.set(h * 2.6, h, h * 2.6);
   }

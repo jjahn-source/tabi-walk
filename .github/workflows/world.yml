@@ -10,19 +10,27 @@ concurrency: { group: world, cancel-in-progress: true }
 jobs:
   world:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - uses: actions/cache@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - uses: actions/cache/restore@v4
         with:
           path: .cache
           key: world-cache-${{ github.run_id }}
           restore-keys: world-cache-
       - name: Build world
+        shell: bash
         run: node --max-old-space-size=6144 tools/build-world.mjs 2>&1 | tee world.log
+      - name: Keep downloads for next time (even if the build failed)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .cache
+          key: world-cache-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Publish to the world-data branch
         run: |
           cp world.log public/world/build.log

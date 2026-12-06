@@ -187,11 +187,21 @@ async function teleport(reg, x, z, face) {
 
 // ------------------------------------------------------------------ main loop
 let last = performance.now(), elapsed = 0, stepAcc = 0;
+// keep it smooth on phones: nudge the render resolution down when frames get slow, back up when there's room
+const perf = { acc: 0, n: 0, maxPR: Math.min(window.devicePixelRatio || 1, 2), minPR: 0.75 };
+function adaptResolution(dt) {
+  perf.acc += dt; perf.n++;
+  if (perf.acc < 2) return;
+  const fps = perf.n / perf.acc; perf.acc = 0; perf.n = 0;
+  if (fps < 38 && pixelRatio > perf.minPR) { pixelRatio = Math.max(perf.minPR, pixelRatio - 0.25); resize(); }
+  else if (fps > 57 && pixelRatio < perf.maxPR && !lowEnd) { pixelRatio = Math.min(perf.maxPR, pixelRatio + 0.125); resize(); }
+}
 const tmpV = new THREE.Vector3();
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; elapsed += dt;
   shared.time.value = elapsed;
+  if (!document.hidden) adaptResolution(dt);
   if (transit.frame(dt, elapsed)) return;
   // movement
   let mx = input.x, mz = input.y;
@@ -215,7 +225,7 @@ function frame(now) {
   if (moving) {
     const nx = pos.x + vx * dt, nz = pos.z + vz * dt;
     const auto = input.auto;
-    if (auto || !world.blocked(nx, nz)) { pos.x = nx; pos.z = nz; }
+    if (auto || deck || !world.blocked(nx, nz)) { pos.x = nx; pos.z = nz; }
     else if (!world.blocked(nx, pos.z)) pos.x = nx;
     else if (!world.blocked(pos.x, nz)) pos.z = nz;
     const want = Math.atan2(vx, vz);
@@ -226,7 +236,11 @@ function frame(now) {
     // real walking pace: 80 m per minute
     S.clock += step / 80;
   }
-  pos.y = THREE.MathUtils.lerp(pos.y, world.groundAt(pos.x, pos.z), Math.min(1, dt * 12));
+  if (deck) {
+    const dx = pos.x - deck.cx, dz = pos.z - deck.cz, d = Math.hypot(dx, dz);
+    if (d > 20.5) { pos.x = deck.cx + (dx / d) * 20.5; pos.z = deck.cz + (dz / d) * 20.5; }
+    pos.y = deck.y;
+  } else pos.y = THREE.MathUtils.lerp(pos.y, world.groundAt(pos.x, pos.z), Math.min(1, dt * 12));
   player.position.copy(pos); player.rotation.y = heading; player.visible = !rig.fp;
   animateChibi(player, dt, moving ? Math.hypot(vx, vz) / 4 : 0);
   // followers
@@ -239,7 +253,7 @@ function frame(now) {
     const d = c.position.distanceTo(tmpV);
     if (d > 60) c.position.copy(tmpV);
     c.position.lerp(tmpV, Math.min(1, dt * 4));
-    c.position.y = world.groundAt(c.position.x, c.position.z);
+    c.position.y = deck ? deck.y : world.groundAt(c.position.x, c.position.z);
     if (d > 0.05) c.rotation.y = Math.atan2(tmpV.x - c.position.x, tmpV.z - c.position.z);
     animateChibi(c, dt, Math.min(3, d * 2));
   });
@@ -266,7 +280,7 @@ function frame(now) {
   } else {
     const d = rig.dist;
     camera.position.set(rig.target.x + Math.sin(rig.yaw) * Math.cos(rig.pitch) * d, rig.target.y + Math.sin(rig.pitch) * d, rig.target.z + Math.cos(rig.yaw) * Math.cos(rig.pitch) * d);
-    const gy = world.groundAt(camera.position.x, camera.position.z) + 1;
+    const gy = deck ? deck.y + 1 : world.groundAt(camera.position.x, camera.position.z) + 1;
     if (camera.position.y < gy) camera.position.y = gy;
     camera.lookAt(rig.target);
   }
@@ -274,7 +288,7 @@ function frame(now) {
   world.update(pos.x, pos.z);
   world.animate(dt, camera.position);
   landmarks.animate(dt, elapsed);
-  landmarks.placeFuji(camera.position, current.reg);
+  landmarks.placeFuji(camera.position, current.reg, world.groundAt(camera.position.x, camera.position.z));
   online.update(dt, current.reg, S.dayIdx);
   sky.set(S.clock / 60, dayOf());
   sky.follow(camera.position);
@@ -332,6 +346,38 @@ function updateLabels() {
 
 // ------------------------------------------------------------------ game flow
 const minutesOf = (s) => toMin(s.t) + (s.nextDay ? 1440 : 0);
+// Observation decks you can ride up to: height in metres above the street.
+const DECKS = { 'd17-sky': { h: 229, name: 'Shibuya Sky roof' }, 'd16-sky-family': { h: 229, name: 'Shibuya Sky roof' }, 'd25-umedasky': { h: 173, name: 'Umeda Sky Kuchu Teien' }, 'd25-shinsekai': { h: 91, name: 'Tsutenkaku deck' } };
+let deck = null;
+function makeDeck(h) {
+  const g = new THREE.Group();
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(22, 22, 0.6, 40), new THREE.MeshToonMaterial({ color: 0x3a3550 }));
+  floor.position.y = -0.3; g.add(floor);
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(22, 22, 1.6, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }));
+  glass.position.y = 0.8; g.add(glass);
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(22, 0.08, 6, 64), new THREE.MeshBasicMaterial({ color: 0xffffff })); rail.rotation.x = Math.PI / 2; rail.position.y = 1.6; g.add(rail);
+  for (let i = 0; i < 24; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 1.2), new THREE.MeshBasicMaterial({ color: 0xffe08a })); const a = (i / 24) * Math.PI * 2; l.position.set(Math.cos(a) * 21.3, 0.04, Math.sin(a) * 21.3); l.rotation.y = -a; g.add(l); }
+  g.userData.h = h; return g;
+}
+async function goUp(stop) {
+  const D = DECKS[stop.id]; if (!D) return;
+  const base = world.groundAt(pos.x, pos.z);
+  deck = { group: makeDeck(D.h), cx: pos.x, cz: pos.z, y: base + D.h, prev: { dist: rig.dist, pitch: rig.pitch } };
+  deck.group.position.set(pos.x, deck.y, pos.z); scene.add(deck.group);
+  await ui.fade(true);
+  pos.y = deck.y; trail.length = 0; crew.forEach((c, i) => c.position.set(pos.x + Math.cos(i) * 3, deck.y, pos.z + Math.sin(i) * 3));
+  rig.dist = 18; rig.pitch = 0.25; world.radius = 1100;
+  await ui.fade(false);
+  const fujiDir = landmarks.fujiBearing?.(current.reg, pos);
+  ui.toast(`${D.name} · ${D.h} m up${fujiDir ? ' · Fuji is ' + fujiDir : ''}`, 4000);
+}
+async function goDown() {
+  if (!deck) return;
+  await ui.fade(true);
+  scene.remove(deck.group); rig.dist = deck.prev.dist; rig.pitch = deck.prev.pitch; world.radius = 620;
+  pos.y = world.groundAt(pos.x, pos.z); deck = null; trail.length = 0;
+  await ui.fade(false);
+}
 function saveSoon() { save(S); }
 function nextLabel() {
   const st = stopsOf()[S.stopIdx];
@@ -423,7 +469,7 @@ async function goTo(stop, prev) {
     const label = first.line.match(/bus/) ? `Bus stop: ${first.from.name}` : exit?.ref ? `${first.from.name} exit ${exit.ref}` : `${first.from.name} station`;
     if (acc.pts.length && Math.hypot(acc.pts[0].x - pos.x, acc.pts[0].z - pos.z) > 40) acc.pts.unshift({ x: pos.x, z: pos.z });
     const end = acc.pts[acc.pts.length - 1];
-    if (prev && Math.hypot(end.x - pos.x, end.z - pos.z) > 12) await walkTo(acc.pts, end, stop, label, false, `<small>${esc(L?.ja ?? '')}</small>${esc(label)}`);
+    if (Math.hypot(end.x - pos.x, end.z - pos.z) > 12) await walkTo(acc.pts, end, stop, label, false, `<small>${esc(L?.ja ?? '')}</small>${esc(label)}`);
     if (go.depart) S.clock = Math.max(S.clock, toMin(go.depart));
   }
   // the ride
@@ -502,9 +548,17 @@ async function arrive(stop) {
   const mg = MINIGAMES[stop.id];
   const choices = [{ label: 'Next stop →', value: 'next', primary: true }, { label: 'Details', value: 'details' }];
   if (mg) choices.splice(1, 0, { label: mg.label, value: 'game' });
+  if (DECKS[stop.id]) choices.splice(1, 0, { label: `🛗 Up to the ${DECKS[stop.id].h} m deck`, value: 'deck' });
   for (;;) {
     const c = await ui.say(lines, { choices, mood: stop.confirm && !S.confirmed[stop.id] ? 'worried' : 'happy' });
-    if (c === 'next') break;
+    if (c === 'next') { if (deck) await goDown(); break; }
+    if (c === 'deck') {
+      await goUp(stop);
+      if (stop.id === 'd17-sky' || stop.id === 'd16-sky-family') { S.clock = Math.max(S.clock, toMin('16:20')); }
+      ui.setActions([{ label: 'Back down ⬇', cls: 'alt', onClick: async () => { ui.setActions([]); await goDown(); } }]);
+      lines.splice(0, lines.length, stop.id.startsWith('d17') || stop.id.startsWith('d16') ? 'Sunset is at <b>16:29</b>. Mt. Fuji sits to the west-southwest if the air is clear. Walk the deck, then tap Back down.' : 'Walk around the deck. Tap Back down when you are done.');
+      continue;
+    }
     if (c === 'details') { await new Promise((r) => stopSheet(stop, r)); lines.splice(0, lines.length, 'Ready when you are.'); }
     if (c === 'game') { await mg.play(ui, S, { sfx }); if (stop.id === 'd23-kimono' && S.kimono) setKimono(player, S.kimono); saveSoon(); ui.setMoney(S.spent, S.suica.balance); lines.splice(0, lines.length, mg.after?.(S) ?? 'Nice!'); }
   }
@@ -735,5 +789,5 @@ const hudHandlers = {
 })();
 
 // debug hooks for testing
-window.__tw = { S, world, pos, rig, playDay, jump, input, route, menu, get state() { return S; } };
+window.__tw = { S, world, pos, rig, playDay, jump, input, route, menu, mg: (id) => MINIGAMES[id].play(ui, S, { sfx }), get state() { return S; } };
 void haversine; void bearing; void FUJI; void REGIONS; void setKimono; void ICON; void walkSkip; void jumpToken; void fmtTime;
