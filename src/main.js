@@ -13,6 +13,8 @@ import { MINIGAMES } from './game/minigames.js';
 import { stampSVG } from './ui/stamps.js';
 import { unlock, sfx, setSound, soundOn, ambience } from './audio.js';
 import { Online } from './game/online.js';
+import { GMAPS_EMBED_KEY } from './config.js';
+const gkey = () => S.gkey || GMAPS_EMBED_KEY;
 import { DOC, docRowsFor } from './data/doc.js';
 const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 
@@ -603,7 +605,7 @@ function stopSheet(stop, onClose) {
     </ul>
     ${docBlock(stop)}
     ${rides.length ? `<h3>Getting there</h3><div class="ride-strip">${rides.map((r) => { const L = LINES[r.line] ?? {}; return `<div class="ride"><i style="background:${esc(L.color ?? '#888')}"></i><div><div class="ln">${esc(L.name ?? r.line)}${r.train ? ` · ${esc(r.train)}` : ''}</div><div class="st">${esc(r.from?.name ?? '')} → ${esc(r.to?.name ?? '')}${r.depart ? ` · dep ${esc(r.depart)}` : ''}${r.derived ? ' · route guessed' : ''}</div></div><span class="mn">${r.minutes ? esc(r.minutes) + ' min' : ''}</span></div>`; }).join('')}</div>${stop.go?.fare ? `<p class="small">Fare ≈ ${esc(yen(stop.go.fare.yen))} (estimate)</p>` : ''}` : ''}
-    ${S.gkey ? `<h3>Look around (Street View)</h3><iframe title="Street View" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" style="width:100%;aspect-ratio:4/3;border:3px solid #15121a;border-radius:16px" src="https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(S.gkey)}&location=${mapsQ}&fov=90"></iframe>` : ''}
+    ${gkey() ? `<h3>Look around (Street View)</h3><iframe title="Street View" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" style="width:100%;aspect-ratio:4/3;border:3px solid #15121a;border-radius:16px" src="https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(gkey())}&location=${mapsQ}&fov=90"></iframe>` : ''}
     <div class="links">
       <a class="link-btn red" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${mapsQ}" target="_blank" rel="noopener">Look around for real (Street View)</a>
       <a class="link-btn" href="https://www.google.com/maps/search/?api=1&query=${mapsQ}" target="_blank" rel="noopener">Open in Google Maps</a>
@@ -736,7 +738,7 @@ function settings() {
       <button class="link-btn red" data-s="reset">Reset progress</button>
     </div>
     <h3>Street View inside the game</h3>
-    <p class="small">Paste a Google Maps Embed API key (free, unlimited) to see a 360° Street View in every stop's details. It stays on this phone only.</p>
+    <p class="small">Street View is on. To use a different Google Maps Embed API key on this phone, paste it here.</p>
     <input data-gkey value="${esc(S.gkey ?? '')}" placeholder="AIza…" aria-label="Google Maps Embed API key" style="font:inherit;font-size:16px;padding:10px;border-radius:12px;border:2px solid #15121a;width:100%">
     <h3>Your look</h3>
     <div class="links">${CREW_LOOKS.map((l, i) => `<button class="link-btn" data-look="${i}" aria-label="Look ${i + 1}" style="background:#${l.coat.toString(16).padStart(6, '0')};color:${[0, 1, 4, 5].includes(i) ? '#fff' : '#15121a'}">${(S.look ?? 0) === i ? '✓' : i + 1}</button>`).join('')}</div>
