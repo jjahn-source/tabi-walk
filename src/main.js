@@ -225,7 +225,7 @@ function frame(now) {
     vx = (tx / L) * 11; vz = (tz / L) * 11;
   } else if (mx || mz) {
     const L = Math.min(1, Math.hypot(mx, mz));
-    const ang = Math.atan2(mx, -mz) + rig.yaw + Math.PI;
+    const ang = Math.atan2(-mx, -mz) + rig.yaw + Math.PI; // screen-right is -sin side of the view direction
     vx = Math.sin(ang) * speed * L; vz = Math.cos(ang) * speed * L;
   }
   const moving = Math.hypot(vx, vz) > 0.1 && !ui._sheet;
