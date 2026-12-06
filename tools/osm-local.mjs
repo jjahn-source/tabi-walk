@@ -2,13 +2,20 @@
 // API gives ("out geom" ways, "out center" places), so the world builder doesn't care which it got.
 // Much faster and more reliable than the public Overpass servers for a whole trip's worth of areas.
 import fs from 'node:fs/promises';
-import { createReadStream, existsSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import readline from 'node:readline';
 import path from 'node:path';
 
 const run = promisify(execFile);
+const BATCH = 8;
+function memNote() {
+  try {
+    const m = Object.fromEntries(readFileSync('/proc/meminfo', 'utf8').split('\n').filter(Boolean).map((l) => { const [k, v] = l.split(':'); return [k, parseInt(v)]; }));
+    return `${(m.MemAvailable / 1048576).toFixed(1)} GB free`;
+  } catch { return 'mem ?'; }
+}
 const DIR = '.cache/osm';
 const PBF = {
   kanto: 'https://download.geofabrik.de/asia/japan/kanto-latest.osm.pbf',
@@ -64,11 +71,23 @@ export async function prepareBlocks(region, blocks) {
   if (!todo.length) return;
   for (const name of REGION_PBFS[region]) {
     const pbf = await ensurePbf(name);
-    for (let i = 0; i < todo.length; i += 200) {
-      const cfg = { directory: path.resolve(DIR), extracts: todo.slice(i, i + 200).map((b) => ({ output: `${b.key}_${name}.pbf`, output_format: 'pbf', bbox: [b.bb.w, b.bb.s, b.bb.e, b.bb.n] })) };
+    // Small batches: every output of one osmium pass keeps its own id sets and write buffers, and a
+    // pass with dozens of outputs got the runner killed for memory. 8 at a time stays well under 2 GB.
+    for (let i = 0; i < todo.length; i += BATCH) {
+      const part = todo.slice(i, i + BATCH);
+      const cfg = { directory: path.resolve(DIR), extracts: part.map((b) => ({ output: `${b.key}_${name}.pbf`, output_format: 'pbf', bbox: [b.bb.w, b.bb.s, b.bb.e, b.bb.n] })) };
       const cfgFile = path.join(DIR, `cfg_${region}_${name}_${i}.json`);
       await fs.writeFile(cfgFile, JSON.stringify(cfg));
-      await run('osmium', ['extract', '-c', cfgFile, '--strategy', 'complete_ways', '--overwrite', pbf], { maxBuffer: 1 << 26 });
+      const t0 = Date.now();
+      try {
+        await run('osmium', ['extract', '-c', cfgFile, '--strategy', 'complete_ways', '--overwrite', pbf], { maxBuffer: 1 << 26 });
+      } catch (e) {
+        // leave the blocks to osmBlock, which cuts them one at a time
+        console.log(`  osmium batch failed (${String(e.message).split('\n')[0]}); blocks will be cut one by one`);
+        for (const b of part) await fs.rm(path.join(DIR, `${b.key}_${name}.pbf`), { force: true });
+      }
+      await fs.rm(cfgFile, { force: true });
+      console.log(`  ${region}/${name}: cut ${Math.min(i + BATCH, todo.length)}/${todo.length} blocks (${((Date.now() - t0) / 1000).toFixed(0)} s, ${memNote()})`);
     }
   }
 }

@@ -22,9 +22,19 @@ jobs:
           path: .cache
           key: world-cache-${{ github.run_id }}
           restore-keys: world-cache-
+      - name: Add swap so a memory spike slows the build instead of killing the runner
+        run: |
+          free -m; df -h / /mnt | tail -2
+          sudo swapoff -a || true
+          sudo fallocate -l 10G /mnt/world.swap && sudo chmod 600 /mnt/world.swap
+          sudo mkswap /mnt/world.swap >/dev/null && sudo swapon /mnt/world.swap
+          free -m
       - name: Build world
         shell: bash
-        run: node --max-old-space-size=6144 tools/build-world.mjs 2>&1 | tee world.log
+        run: |
+          # memory and disk every 2 minutes, so a dying build leaves a trail
+          ( while sleep 120; do echo "[watch] $(free -m | awk '/Mem/{print $7" MB avail"}') swap $(free -m | awk '/Swap/{print $3" MB used"}') disk $(df -h / | awk 'NR==2{print $4" free"}')"; done ) &
+          node --max-old-space-size=8192 tools/build-world.mjs 2>&1 | tee world.log
       - name: Keep downloads for next time (even if the build failed)
         if: always()
         uses: actions/cache/save@v4
