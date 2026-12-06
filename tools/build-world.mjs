@@ -15,7 +15,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import draco3d from 'draco3dgltf';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { DAYS, ST } from '../src/data/trip.js';
-import { osmBlock, haveOsmium } from './osm-local.mjs';
+import { osmBlock, haveOsmium, prepareBlocks } from './osm-local.mjs';
 import { REGIONS, TILE, regionOf, toLocal, toLatLng, haversine, tileOf, tileKey, ecefToGeodetic } from '../src/lib/geo.js';
 
 const OUT = 'public/world';
@@ -63,7 +63,7 @@ const walks = [];  // {id, from:{lat,lng}, to:{lat,lng}, fromHint, toHint}
 for (const d of DAYS) {
   let prev = null;
   for (const s of d.stops) {
-    points.push({ id: s.id, lat: s.lat, lng: s.lng, kind: 'stop', name: s.name, ja: s.ja });
+    points.push({ id: s.id, lat: s.lat, lng: s.lng, kind: 'stop', name: s.name, ja: s.ja, osm: s.osm });
     const rides = s.go?.rides ?? [];
     for (const r of rides) for (const p of [r.from, r.to]) if (p?.lat) points.push({ id: `${s.id}:${p.name}`, lat: p.lat, lng: p.lng, kind: 'station', name: p.name, ja: p.ja });
     const mode = s.go?.mode;
@@ -254,14 +254,15 @@ function pickBuildingSets(reg) {
   const groups = {};
   for (const d of bl) {
     const fam = d.url.replace(/_lod\d.*$/, '');
-    const score = (d.lod === 2 && !d.texture ? 30 : d.lod === 2 ? 20 : d.lod === 1 ? 10 : d.lod === 3 && !d.texture ? 25 : 0) + (d.year || 0) / 10000;
+    const lod = Number(d.lod), tex = d.texture === true || d.texture === 'true';
+    const score = (lod === 2 && !tex ? 30 : lod === 2 ? 20 : lod === 3 && !tex ? 25 : lod === 1 ? 10 : 0) + (Number(d.year) || 0) / 10000;
     if (!groups[fam] || score > groups[fam].score) groups[fam] = { d, score };
   }
   // newest year per ward wins when several families cover the same ward
   const byWard = {};
   for (const { d, score } of Object.values(groups)) {
     const w = d.ward_code || d.url.match(/_(\d{5})_/)?.[1] || d.city_code;
-    if (!byWard[w] || d.year > byWard[w].d.year || (d.year === byWard[w].d.year && score > byWard[w].score)) byWard[w] = { d, score };
+    if (!byWard[w] || Number(d.year) > Number(byWard[w].d.year) || (Number(d.year) === Number(byWard[w].d.year) && score > byWard[w].score)) byWard[w] = { d, score };
   }
   return Object.values(byWard).map((g) => g.d);
 }
@@ -311,6 +312,7 @@ async function parseTileContent(buf) {
     if (ftJ) { try { const ft = JSON.parse(buf.toString('utf8', 28, 28 + ftJ).replace(/\0+$/, '').trim()); if (ft.RTC_CENTER) rtc = ft.RTC_CENTER; } catch {} }
     glb = buf.subarray(28 + ftJ + ftB + btJ + btB);
   } else if (magic !== 'glTF') return null;
+  ({ glb, rtc } = stripCesiumRtc(glb, rtc));
   const doc = await io.readBinary(new Uint8Array(glb.buffer, glb.byteOffset, glb.byteLength));
   const root = doc.getRoot();
   const cesiumRtc = root.listExtensionsUsed().find((e) => e.extensionName === 'CESIUM_RTC');
@@ -328,6 +330,27 @@ async function parseTileContent(buf) {
     }
   }
   return { prims, rtc };
+}
+
+// Many PLATEAU tiles mark the glTF CESIUM_RTC extension as required. Read its centre, drop the
+// extension from the JSON chunk and rebuild the GLB so the glTF reader accepts it.
+function stripCesiumRtc(glb, rtc) {
+  if (glb.toString('utf8', 0, 4) !== 'glTF') return { glb, rtc };
+  const jsonLen = glb.readUInt32LE(12);
+  const json = JSON.parse(glb.toString('utf8', 20, 20 + jsonLen));
+  const used = json.extensionsUsed ?? [], req = json.extensionsRequired ?? [];
+  if (!used.includes('CESIUM_RTC') && !req.includes('CESIUM_RTC')) return { glb, rtc };
+  const c = json.extensions?.CESIUM_RTC?.center;
+  if (c && !rtc) rtc = c;
+  json.extensionsUsed = used.filter((e) => e !== 'CESIUM_RTC'); if (!json.extensionsUsed.length) delete json.extensionsUsed;
+  json.extensionsRequired = req.filter((e) => e !== 'CESIUM_RTC'); if (!json.extensionsRequired.length) delete json.extensionsRequired;
+  if (json.extensions) { delete json.extensions.CESIUM_RTC; if (!Object.keys(json.extensions).length) delete json.extensions; }
+  let jb = Buffer.from(JSON.stringify(json), 'utf8');
+  const pad = (4 - (jb.length % 4)) % 4; if (pad) jb = Buffer.concat([jb, Buffer.alloc(pad, 0x20)]);
+  const rest = glb.subarray(20 + jsonLen);
+  const header = Buffer.alloc(12); header.write('glTF', 0); header.writeUInt32LE(2, 4); header.writeUInt32LE(12 + 8 + jb.length + rest.length, 8);
+  const ch = Buffer.alloc(8); ch.writeUInt32LE(jb.length, 0); ch.writeUInt32LE(0x4e4f534a, 4);
+  return { glb: Buffer.concat([header, ch, jb, rest]), rtc };
 }
 
 // Converts a PLATEAU tile to local buildings for `reg`. Tries the spec transform chain (y-up to z-up),
@@ -412,6 +435,11 @@ for (const [reg, set] of Object.entries(need)) {
   const tileOfPoint = (x, n) => { const k = tileKey(...tileOf(x, n)); return tileData[k] ? k : null; };
 
   // ---- OSM
+  if (useOsmium) {
+    try {
+      await prepareBlocks(reg, comps.map((comp, ci) => { const bb = tilesBBox(reg, comp); return { bb, key: `${QV}_${reg}_${ci}_${bb.s.toFixed(4)}_${bb.w.toFixed(4)}_${comp.length}${usePlateau ? '' : 'b'}` }; }));
+    } catch (e) { warn(`osmium batch extract ${reg}: ${e.message}`); }
+  }
   for (const [ci, comp] of comps.entries()) {
     const bb = tilesBBox(reg, comp);
     let j;
@@ -747,22 +775,19 @@ function dedupePois(pois) {
 }
 function norm(s) { return (s || '').toLowerCase().normalize('NFKC').replace(/[\s・·.,'’"()（）\-–—:：、。!！?？&＆/]/g, ''); }
 function bestNameMatch(p, x, n, pois) {
-  // tokens: the Japanese name split on spaces, and distinctive Latin words of the English name
-  const jaTokens = (p.ja || '').split(/[\s　]+/).map(norm).filter((t) => t.length >= 2 && !/^(チェックイン|チェックアウト|出発|到着)$/.test(t));
-  const stop = new Set(['dinner', 'lunch', 'breakfast', 'the', 'and', 'with', 'walk', 'check', 'in', 'out', 'night', 'line', 'up', 'at', 'store', 'shop', 'market', 'late', 'bar', 'izakaya', 'shrine', 'temple', 'park', 'street', 'illumination', 'optional']);
-  const enTokens = (p.name || '').replace(/^[^:]*:\s*/, '').split(/[\s,+()/]+/).map(norm).filter((t) => t.length >= 4 && !stop.has(t));
+  // Only stops that list their own name tokens are snapped, so a stop never jumps to a look-alike
+  // (another ramen shop, a hospital with the temple's name). '=' means the whole name must match.
+  const want = (p.osm ?? []).map((t) => (t.startsWith('=') ? { eq: true, t: norm(t.slice(1)) } : { eq: false, t: norm(t) }));
+  if (!want.length) return null;
   let best = null;
   for (const q of pois) {
-    const d = Math.hypot(q.x - x, q.n - n); if (d > 260) continue;
-    const qj = norm(q.ja), qe = norm(q.name);
-    let score = 0;
-    for (const t of jaTokens) if (qj && (qj.includes(t) || (t.length >= 3 && t.includes(qj) && qj.length >= 3))) score += 3 + Math.min(4, t.length);
-    for (const t of enTokens) if ((qe && qe.includes(t)) || (qj && qj.includes(t))) score += 2 + Math.min(4, t.length / 2);
-    if (!score) continue;
-    score -= d / 80;
-    if (!best || score > best.score) best = { ...q, d, score };
+    const d = Math.hypot(q.x - x, q.n - n); if (d > 400) continue;
+    const names = [norm(q.ja), norm(q.name)].filter(Boolean);
+    const hit = want.some((w) => names.some((nm) => (w.eq ? nm === w.t : nm.includes(w.t))));
+    if (!hit) continue;
+    if (!best || d < best.d) best = { ...q, d };
   }
-  return best && best.score > 2.5 ? best : null;
+  return best;
 }
 function astar(graph, nearestNode, A, B) {
   const [s, ds] = nearestNode(A[0], A[1]), [t, dt] = nearestNode(B[0], B[1]);

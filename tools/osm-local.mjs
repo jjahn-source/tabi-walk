@@ -57,6 +57,22 @@ function placeWanted(t) {
     || (t.name && (AMEN.test(t.amenity ?? '') || t.shop || t.tourism || LEIS.test(t.leisure ?? '') || t.historic || t.building));
 }
 
+// Cut every block of a region out of each extract in one pass (osmium reads the big file once).
+export async function prepareBlocks(region, blocks) {
+  const todo = [];
+  for (const b of blocks) { try { await fs.access(path.join(DIR, `${b.key}.json`)); } catch { todo.push(b); } }
+  if (!todo.length) return;
+  for (const name of REGION_PBFS[region]) {
+    const pbf = await ensurePbf(name);
+    for (let i = 0; i < todo.length; i += 200) {
+      const cfg = { directory: path.resolve(DIR), extracts: todo.slice(i, i + 200).map((b) => ({ output: `${b.key}_${name}.pbf`, output_format: 'pbf', bbox: [b.bb.w, b.bb.s, b.bb.e, b.bb.n] })) };
+      const cfgFile = path.join(DIR, `cfg_${region}_${name}_${i}.json`);
+      await fs.writeFile(cfgFile, JSON.stringify(cfg));
+      await run('osmium', ['extract', '-c', cfgFile, '--strategy', 'complete_ways', '--overwrite', pbf], { maxBuffer: 1 << 26 });
+    }
+  }
+}
+
 // Returns { elements } for a bbox {s,w,n,e}, like an Overpass JSON answer.
 export async function osmBlock(region, bb, withBuildings, key) {
   const out = path.join(DIR, `${key}.json`);
@@ -67,7 +83,7 @@ export async function osmBlock(region, bb, withBuildings, key) {
   for (const name of REGION_PBFS[region]) {
     const pbf = await ensurePbf(name);
     const cut = path.join(DIR, `${key}_${name}.pbf`);
-    await run('osmium', ['extract', '-b', `${bb.w},${bb.s},${bb.e},${bb.n}`, '--strategy', 'complete_ways', '--overwrite', '-o', cut, pbf], { maxBuffer: 1 << 26 });
+    if (!existsSync(cut)) await run('osmium', ['extract', '-b', `${bb.w},${bb.s},${bb.e},${bb.n}`, '--strategy', 'complete_ways', '--overwrite', '-o', cut, pbf], { maxBuffer: 1 << 26 });
     const opl = cut.replace(/\.pbf$/, '.opl');
     await run('osmium', ['cat', '--overwrite', '-f', 'opl,add_metadata=false', '-o', opl, cut], { maxBuffer: 1 << 26 });
     const rl = readline.createInterface({ input: createReadStream(opl), crlfDelay: Infinity });
