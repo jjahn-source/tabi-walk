@@ -25,7 +25,9 @@ bootStep(10, 'Folding 8 winter coats…');
 
 // ------------------------------------------------------------------ renderer
 const canvas = document.getElementById('gl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); }
+catch (e) { bootStep(100, '3D graphics are turned off in this browser. Open the link in Safari or Chrome on your phone.'); throw e; }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const lowEnd = (navigator.hardwareConcurrency ?? 4) <= 4 || /Android [5-8]/.test(navigator.userAgent);
 let pixelRatio = Math.min(window.devicePixelRatio || 1, lowEnd ? 1.25 : 1.75);
