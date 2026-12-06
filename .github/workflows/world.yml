@@ -1,0 +1,33 @@
+name: Build world data
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/build-world.mjs', 'src/data/trip.js', 'src/lib/geo.js', '.github/workflows/world.yml']
+permissions:
+  contents: write
+concurrency: { group: world, cancel-in-progress: true }
+jobs:
+  world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: world-cache-${{ github.run_id }}
+          restore-keys: world-cache-
+      - name: Build world
+        run: node --max-old-space-size=6144 tools/build-world.mjs 2>&1 | tee world.log
+      - name: Publish to the world-data branch
+        run: |
+          cp world.log public/world/build.log
+          cd public/world
+          git init -q -b world-data
+          git config user.name "tabi-walk bot"; git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -qm "World data from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" world-data
