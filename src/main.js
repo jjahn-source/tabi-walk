@@ -278,7 +278,14 @@ function frame(now) {
     camera.position.set(pos.x, pos.y + 1.55, pos.z);
     camera.lookAt(pos.x + Math.sin(rig.yaw + Math.PI) * Math.cos(rig.pitch - 0.62), pos.y + 1.55 + Math.sin(-(rig.pitch - 0.62)), pos.z + Math.cos(rig.yaw + Math.PI) * Math.cos(rig.pitch - 0.62));
   } else {
-    const d = rig.dist;
+    // keep the camera out of buildings: pull it in toward the player when a wall is in the way
+    let d = rig.dist;
+    if (!deck && d < 60) {
+      const sx = Math.sin(rig.yaw), sz = Math.cos(rig.yaw), hor = Math.cos(rig.pitch);
+      for (let s = 1.2; s < d * hor; s += 0.8) { if (world.blocked(rig.target.x + sx * s, rig.target.z + sz * s)) { d = Math.max(2.5, (s - 0.8) / hor); break; } }
+      rig.camD = rig.camD == null ? d : rig.camD + (d - rig.camD) * Math.min(1, dt * (d < rig.camD ? 14 : 3));
+      d = rig.camD;
+    }
     camera.position.set(rig.target.x + Math.sin(rig.yaw) * Math.cos(rig.pitch) * d, rig.target.y + Math.sin(rig.pitch) * d, rig.target.z + Math.cos(rig.yaw) * Math.cos(rig.pitch) * d);
     const gy = deck ? deck.y + 1 : world.groundAt(camera.position.x, camera.position.z) + 1;
     if (camera.position.y < gy) camera.position.y = gy;
