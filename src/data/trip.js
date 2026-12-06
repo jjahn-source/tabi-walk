@@ -129,6 +129,7 @@ export const DOC_FLAGS = [
   { day: '2026-12-26', text: 'Nozomi 366 reaches Shinagawa at 13:28, but the next row says the Yamanote leaves at 13:25. Plan on about 13:35.' },
   { day: '2026-12-24', text: 'Royal Horse is "2 stops away" from Yodoyabashi; on the Midosuji Line, Umeda is the next stop, then a short walk.' },
   { day: '2026-12-21', text: 'The 18:00 Yakiniku M booking needs to be at the Hozenji Hanare branch, not the main shop.' },
+  { day: '2026-12-29', text: 'Not from the doc: Tabelog lists a Gyukatsu Motomura at Nishi-Shinjuku 7-1-2 as closed. Check the address on the TableCheck booking.' },
 ];
 
 // ---------------------------------------------------------------- days
@@ -313,14 +314,14 @@ export const DAYS = [
       { id: 'd23-inari', osm: ["=伏見稲荷大社", "=fushimi inari taisha"], t: '08:30', end: '10:00', name: 'Fushimi Inari', ja: '伏見稲荷大社', kind: 'sight', lat: 34.967695, lng: 135.779188,
         notes: ['Leave Nipponbashi 7:30: Sakaisuji Line → Kitahama, Keihan → Fushimi-Inari, about 55 min.', 'Keihan beats JR from here.'],
         go: { mode: 'train', depart: '07:30', minutes: 55, fare: { yen: 750, approx: true }, rides: [r('sakaisuji', ST.nipponbashi, ST.kitahama, 6), r('keihan', ST.kitahama, ST.fushimiinari, 45)] } },
-      { id: 'd23-kimono', osm: ["岡本", "okamoto"], t: '11:00', name: 'Kimono Okamoto, Kiyomizu store', ja: '岡本きもの 清水店', kind: 'shop', lat: 34.9963, lng: 135.7808, phone: '075-525-7115',
+      { id: 'd23-kimono', t: '11:00', name: 'Kimono Okamoto, Kiyomizu store', ja: '岡本きもの 清水店', kind: 'shop', lat: 34.9961, lng: 135.7821, phone: '075-525-7115',
         notes: ['9:00–18:00.', 'Men\'s plan ¥4,378.', 'Call 075-525-7115 to book 8.', 'From Kiyomizu-Gojo: taxi or 20-min walk.'], cost: { yen: 4378, each: true, label: 'Kimono men\'s plan' }, booking: 'Kimono Okamoto, Dec 23, 11:00',
         go: { mode: 'train', depart: '10:00', fare: { yen: 220, approx: true }, rides: [r('keihan', ST.fushimiinari, ST.kiyomizugojo, 6)] } },
       { id: 'd23-kiyomizu', osm: ["=清水寺", "=kiyomizu-dera"], tDerived: true, t: '12:00', name: 'Kiyomizu-dera', ja: '清水寺', kind: 'sight', lat: 34.994303, lng: 135.784439, notes: ['12:00–16:15 loop with lunch along the way.'], go: { mode: 'walk' } },
       { id: 'd23-sannenzaka', osm: ["=三年坂", "=産寧坂", "=sannenzaka"], tDerived: true, t: '13:15', name: 'Sannenzaka & Ninenzaka', ja: '三年坂・二年坂', kind: 'shop', lat: 34.996557, lng: 135.780945, go: { mode: 'walk' } },
       { id: 'd23-yasaka', osm: ["=八坂神社", "=yasaka shrine"], tDerived: true, t: '14:30', name: 'Yasaka Shrine', ja: '八坂神社', kind: 'sight', lat: 35.0037, lng: 135.7785, go: { mode: 'walk' } },
       { id: 'd23-gion', tDerived: true, t: '15:15', name: 'Gion', ja: '祇園', kind: 'sight', lat: 35.0036, lng: 135.7752, go: { mode: 'walk' } },
-      { id: 'd23-return', t: '16:30', name: 'Return kimonos', ja: '着物返却', kind: 'shop', lat: 34.9963, lng: 135.7808, notes: ['Last return 17:50.'], go: { mode: 'walk' } },
+      { id: 'd23-return', t: '16:30', name: 'Return kimonos', ja: '着物返却', kind: 'shop', lat: 34.9961, lng: 135.7821, notes: ['Last return 17:50.'], go: { mode: 'walk' } },
       { id: 'd23-pontocho', osm: ["=先斗町", "=pontocho"], t: '17:00', name: 'Pontocho at dusk', ja: '先斗町', kind: 'sight', lat: 35.00598, lng: 135.771088, go: { mode: 'walk' } },
       { id: 'd23-kyoya', osm: ["京や", "kyoya"], t: '18:00', name: 'Dinner: Kyoya Kiyomizu Yanagibaba, pork shabu', ja: '京や清水 柳馬場', kind: 'food', lat: 35.0040, lng: 135.7625, phone: '075-352-6556',
         notes: ['Near Shijo-Karasuma, 15-min walk.', 'Move booking from 17:45 to 18:00.', 'Tables may be capped at 2 hours.', '~20:30 Keihan Gion-Shijo → Kitahama → home.'], booking: 'Kyoya Kiyomizu Yanagibaba, Dec 23, 18:00', go: { mode: 'walk' } },
@@ -398,7 +399,7 @@ export const DAYS = [
     mission: 'Garden, ramen, lights, then the 24-hour challenge.',
     stops: [
       { id: 'd27-gyoen', osm: ["=新宿御苑", "=shinjuku gyoen"], tDerived: true, t: '10:30', name: 'Shinjuku Gyoen', ja: '新宿御苑', kind: 'sight', lat: 35.6852, lng: 139.7101, notes: ['Open today; closed Dec 29–Jan 3.'], go: { mode: 'walk' } },
-      { id: 'd27-kagari', osm: ["篝", "kagari"], t: '13:00', name: 'Lunch: Kagari ramen', ja: '鶏白湯Soba 篝', kind: 'food', lat: 35.6713, lng: 139.7618, addr: 'Ginza 6-4-12',
+      { id: 'd27-kagari', t: '13:00', name: 'Lunch: Kagari ramen', ja: '鶏白湯Soba 篝', kind: 'food', lat: 35.6706, lng: 139.7614, addr: 'Ginza 6-4-12',
         notes: ['Moved to Ginza 6-4-12.', '11:00–21:30.'],
         go: { mode: 'train', fare: { yen: 210, approx: true }, rides: [r('marunouchi', ST.shinjukuGyoemmae, ST.ginza, 15, { derived: true })] } },
       { id: 'd27-ginza', tDerived: true, t: '14:15', name: 'Ginza', ja: '銀座', kind: 'shop', lat: 35.6717, lng: 139.7650, go: { mode: 'walk' } },
@@ -430,9 +431,9 @@ export const DAYS = [
     mission: 'Last katsu. Tax refund. Wheels up 17:20.',
     stops: [
       { id: 'd29-busta', osm: ["=バスタ新宿", "=busta shinjuku"], t: '09:30', name: 'Check out, bags to Busta Shinjuku 3F storage', ja: 'バスタ新宿 荷物預け', kind: 'transit', lat: ST.busta.lat, lng: ST.busta.lng, notes: ['Storage 6:30–21:00.'], go: { mode: 'walk' } },
-      { id: 'd29-isetan', osm: ["伊勢丹新宿", "伊勢丹 新宿", "isetan shinjuku", "=伊勢丹"], t: '10:00', name: 'Isetan Shinjuku', ja: '伊勢丹 新宿店', kind: 'shop', lat: 35.691574, lng: 139.704647,
+      { id: 'd29-isetan', osm: ["=伊勢丹新宿店", "=伊勢丹 新宿店", "=isetan shinjuku"], t: '10:00', name: 'Isetan Shinjuku', ja: '伊勢丹 新宿店', kind: 'shop', lat: 35.691574, lng: 139.704647,
         notes: ['10:00–20:00.', 'New tax-free rule: pay full tax in store, refund at the airport.'], go: { mode: 'walk' } },
-      { id: 'd29-motomura', osm: ["もと村", "motomura"], t: '11:00', name: 'Lunch: Gyukatsu Motomura', ja: '牛かつ もと村 西新宿店', kind: 'food', lat: 35.6936, lng: 139.6981, addr: 'Nishi-Shinjuku 7-1-2 B1',
+      { id: 'd29-motomura', t: '11:00', name: 'Lunch: Gyukatsu Motomura', ja: '牛かつ もと村 西新宿店', kind: 'food', lat: 35.6933, lng: 139.6986, addr: 'Nishi-Shinjuku 7-1-2 B1',
         notes: ['Book on TableCheck.', 'Up to 8, 45 min, cancelled if 5+ min late.'], booking: 'Gyukatsu Motomura, Dec 29, 11:00 (TableCheck)', hard: '11:00', go: { mode: 'walk' } },
       { id: 'd29-limo', t: '12:30', name: 'Airport limousine bus, Busta 4F → Haneda', ja: 'リムジンバス', kind: 'transit', lat: ST.busta.lat, lng: ST.busta.lng,
         notes: ['Collect bags at Busta at 12:00.', '¥1,400. Book online.', 'Latest safe bus 12:50.'], cost: { yen: 1400, each: true, label: 'Limousine bus' }, booking: 'Limousine bus, Dec 29, 12:30', hard: '12:50', go: { mode: 'walk' } },
