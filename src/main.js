@@ -14,6 +14,7 @@ import { stampSVG } from './ui/stamps.js';
 import { unlock, sfx, setSound, soundOn, ambience } from './audio.js';
 import { Online } from './game/online.js';
 import { GMAPS_EMBED_KEY } from './config.js';
+import { Photoreal } from './engine/photoreal.js';
 const gkey = () => S.gkey || GMAPS_EMBED_KEY;
 import { DOC, docRowsFor } from './data/doc.js';
 const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -41,6 +42,13 @@ let S = load();
 const transit = new Transit(renderer, ui, S);
 const landmarks = new Landmarks(scene);
 const online = new Online(scene);
+// the real city (Google Photorealistic 3D Tiles); ?boxes or the menu switch falls back to the drawn city
+const mobile = /iPhone|iPad|Android/.test(navigator.userAgent) || Math.min(innerWidth, innerHeight) < 600;
+const wantReal = () => !/[?&]boxes\b/.test(location.search) && S.real !== false;
+let real = null;
+try { if (wantReal()) real = new Photoreal(scene, renderer, camera, GMAPS_EMBED_KEY, { mobile }); } catch (e) { console.warn('photoreal', e); }
+const attrib = document.createElement('div'); attrib.className = 'g-attrib'; document.getElementById('ui').append(attrib);
+let realOn = false, attribAt = 0;
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
@@ -334,9 +342,34 @@ function frame(now) {
   updateLabels();
   // HUD
   ui.setClock(`${dayOf().dow.toUpperCase()} 12/${dayOf().date.slice(8)}`, S.clock);
-  shared.player.value.copy(pos); shared.cut.value = deck || rig.dist > 60 ? 0 : 1;
-  ink.mat.uniforms.tilt.value = THREE.MathUtils.clamp((rig.dist - 60) / 120, 0, 1) * (rig.fp ? 0 : 1);
-  ink.render(scene, camera);
+  // real city: stream, line up, and swap out the drawn city once it's there
+  if (real) {
+    const sunset = dayOf().sunset ? toMin(dayOf().sunset) / 60 : 16.5;
+    const dusk = THREE.MathUtils.clamp(1 - Math.abs(S.clock / 60 - sunset) / 1.3, 0, 1);
+    real.update(dt, current.reg, pos.x, pos.z, pos.y, shared.night.value, dusk, performance.now());
+  }
+  const pr = !!real?.active;
+  if (pr !== realOn) {
+    realOn = pr;
+    world.root.visible = !pr; landmarks.group.visible = !pr;
+    camera.far = pr ? 40000 : 3000; camera.near = pr ? 0.5 : 0.3; camera.updateProjectionMatrix();
+    sky.dome.material.depthTest = !pr;
+    attrib.style.display = pr ? '' : 'none';
+    if (!pr) { scene.fog.near = 250; scene.fog.far = 1500; }
+    else if (!rig.fp && rig.dist < 40) { rig.dist = 17; rig.pitch = 0.5; } // a little higher: the real city reads best from just above the street
+    for (const c of [player, ...crew]) c.scale.setScalar(pr ? 1.3 : 1);
+  }
+  if (pr) {
+    landmarks.fuji.visible = false;
+    scene.fog.near = 1800; scene.fog.far = 16000;
+    if (elapsed - attribAt > 1.5) { attribAt = elapsed; attrib.innerHTML = `<b>Google</b> ${esc(real.attributions())}`; }
+    shared.player.value.copy(pos); shared.cut.value = 0;
+    renderer.setRenderTarget(null); renderer.render(scene, camera);
+  } else {
+    shared.player.value.copy(pos); shared.cut.value = deck || rig.dist > 60 ? 0 : 1;
+    ink.mat.uniforms.tilt.value = THREE.MathUtils.clamp((rig.dist - 60) / 120, 0, 1) * (rig.fp ? 0 : 1);
+    ink.render(scene, camera);
+  }
 }
 function remainingRoute() {
   const sp = route.dots?.userData.spots; if (!sp?.length) return Math.hypot(route.end.x - pos.x, route.end.z - pos.z);
@@ -570,6 +603,7 @@ async function arrive(stop) {
   const mg = MINIGAMES[stop.id];
   const choices = [{ label: 'Next stop →', value: 'next', primary: true }, { label: 'Details', value: 'details' }];
   if (mg) choices.splice(1, 0, { label: mg.label, value: 'game' });
+  if (gkey() && stop.lat) choices.splice(1, 0, { label: '🔭 Look around 360°', value: 'pano' });
   if (DECKS[stop.id]) choices.splice(1, 0, { label: `🛗 Up to the ${DECKS[stop.id].h} m deck`, value: 'deck' });
   for (;;) {
     const c = await ui.say(lines, { choices, mood: stop.confirm && !S.confirmed[stop.id] ? 'worried' : 'happy' });
@@ -581,9 +615,22 @@ async function arrive(stop) {
       lines.splice(0, lines.length, stop.id.startsWith('d17') || stop.id.startsWith('d16') ? 'Sunset is at <b>16:29</b>. Mt. Fuji sits to the west-southwest if the air is clear. Walk the deck, then tap Back down.' : 'Walk around the deck. Tap Back down when you are done.');
       continue;
     }
+    if (c === 'pano') { await look360(stop); lines.splice(0, lines.length, 'That\'s the real street. Ready when you are.'); continue; }
     if (c === 'details') { await new Promise((r) => stopSheet(stop, r)); lines.splice(0, lines.length, 'Ready when you are.'); }
     if (c === 'game') { await mg.play(ui, S, { sfx }); if (stop.id === 'd23-kimono' && S.kimono) setKimono(player, S.kimono); saveSoon(); ui.setMoney(S.spent, S.suica.balance); lines.splice(0, lines.length, mg.after?.(S) ?? 'Nice!'); }
   }
+}
+
+// Full-screen real 360 (Street View) of where you're standing
+function look360(stop) {
+  return new Promise((resolve) => {
+    const q = `${stop.lat},${stop.lng}`;
+    const el = ui.el(`<div class="pano360"><iframe title="Street View 360" allowfullscreen referrerpolicy="no-referrer-when-downgrade"
+      src="https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(gkey())}&location=${q}&fov=95&radius=120"></iframe>
+      <div class="pano-bar"><span>${esc(stop.name)}${stop.ja ? ` · ${esc(stop.ja)}` : ''}</span><button class="pano-close">Back to the game ✕</button></div></div>`);
+    sfx.tap?.();
+    el.querySelector('.pano-close').addEventListener('click', () => { el.remove(); resolve(); });
+  });
 }
 
 function docBlock(stop) {
@@ -816,5 +863,15 @@ const hudHandlers = {
 })();
 
 // debug hooks for testing
-window.__tw = { S, world, pos, rig, playDay, jump, input, route, menu, mg: (id) => MINIGAMES[id].play(ui, S, { sfx }), get state() { return S; } };
+// screenshot helper: stand at a stop at its planned time with a given camera
+async function view(d, i, o = {}) {
+  document.querySelector('.title')?.remove();
+  const st = DAYS[d].stops[i];
+  const L = localOf(st, st.id);
+  S.dayIdx = d; S.clock = o.clock != null ? toMin(o.clock) : toMin(st.t);
+  await teleport(L.reg, L.x, L.z);
+  if (o.yaw != null) rig.yaw = o.yaw; if (o.dist != null) rig.dist = o.dist; if (o.pitch != null) rig.pitch = o.pitch;
+  return { name: st.name, reg: L.reg };
+}
+window.__tw = { S, world, pos, rig, playDay, jump, input, route, menu, view, get real() { return real && { active: real.active, failed: real.failed, errors: real.errors, tiles: real.tiles.visibleTiles.size, offset: real.offset, attrib: real.attributions() }; }, mg: (id) => MINIGAMES[id].play(ui, S, { sfx }), get state() { return S; } };
 void haversine; void bearing; void FUJI; void REGIONS; void setKimono; void ICON; void walkSkip; void jumpToken; void fmtTime;

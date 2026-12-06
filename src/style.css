@@ -215,3 +215,13 @@ a { color: inherit; }
 .stopflag.dim { background: var(--paper); color: var(--ink); }
 .stopflag.dim small { color: var(--red); }
 @media (pointer: coarse) { .act { bottom: calc(var(--safe-b) + 160px); } }
+
+/* Google attribution for the real 3D city (required while it's on screen) */
+#ui > .g-attrib { position: fixed; left: 8px; bottom: calc(6px + env(safe-area-inset-bottom)); max-width: 70vw; font: 600 9px/1.25 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000a; pointer-events: none; z-index: 5; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-attrib b { font: 700 11px/1 'Product Sans', 'Google Sans', system-ui, sans-serif; margin-right: 4px; }
+
+.pano360 { position: fixed; inset: 0; z-index: 60; background: #15121a; pointer-events: auto; display: flex; flex-direction: column; }
+.pano360 iframe { flex: 1; width: 100%; border: 0; }
+.pano-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fff8ea; border-top: 3px solid #15121a; font: 700 14px/1.2 system-ui, sans-serif; color: #15121a; }
+.pano-bar span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pano-close { pointer-events: auto; border: 3px solid #15121a; border-radius: 999px; background: #e8323c; color: #fff; font: 800 14px/1 system-ui, sans-serif; padding: 10px 14px; box-shadow: 0 3px 0 #15121a; }

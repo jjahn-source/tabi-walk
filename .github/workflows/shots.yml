@@ -1,0 +1,34 @@
+name: Screenshots
+on:
+  workflow_dispatch:
+    inputs:
+      only: { description: 'comma-separated shot labels (blank = all)', required: false, default: '' }
+  workflow_run:
+    workflows: ['Deploy site']
+    types: [completed]
+permissions:
+  contents: write
+concurrency: { group: shots, cancel-in-progress: true }
+jobs:
+  shots:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Wait for Pages to serve the new build
+        run: sleep 45
+      - name: Take phone screenshots of the live site
+        env: { ONLY: '${{ github.event.inputs.only }}' }
+        run: node tools/shots.mjs
+      - name: Publish to the shots branch
+        if: always()
+        run: |
+          cd shots
+          git init -q -b shots
+          git config user.name "tabi-walk bot"; git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -qm "Screenshots of ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" shots

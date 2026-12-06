@@ -1,0 +1,115 @@
+// The real city: Google Photorealistic 3D Tiles, placed into the game's local frame.
+//
+// Game frame: metres from the region origin, x east, y up, z south.
+// ReorientationPlugin puts a lat/lng at the origin with x west, z north, so a half turn about y
+// gives the game frame. The anchor follows the player (re-set every ~600 m) so the flat game grid
+// and the round earth never drift more than a few centimetres apart where you're standing.
+// Heights: Google is ellipsoidal, the game uses its own DEM, so a ray cast down at the player's feet
+// measures the difference and the whole city is slid up or down to match.
+import * as THREE from 'three';
+import { TilesRenderer } from '3d-tiles-renderer/three';
+import { GoogleCloudAuthPlugin } from '3d-tiles-renderer/core/plugins';
+import { GLTFExtensionsPlugin, TileCompressionPlugin, ReorientationPlugin } from '3d-tiles-renderer/three/plugins';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { toLatLng } from '../lib/geo.js';
+
+const D2R = Math.PI / 180;
+const NIGHT = new THREE.Color(0.2, 0.24, 0.42);
+const DUSK = new THREE.Color(1.0, 0.78, 0.62);
+
+export class Photoreal {
+  constructor(scene, renderer, camera, key, { mobile = false } = {}) {
+    this.renderer = renderer; this.camera = camera;
+    this.holder = new THREE.Group(); this.holder.name = 'photoreal'; this.holder.visible = false;
+    const flip = new THREE.Group(); flip.rotation.y = Math.PI;
+    this.holder.add(flip); scene.add(this.holder);
+    this.anchor = null; this.offset = null; this.calibrated = false; this.failed = false; this.errors = 0;
+    this.mats = [];
+    this.tint = new THREE.Color(1, 1, 1);
+
+    const tiles = new TilesRenderer();
+    tiles.registerPlugin(new GoogleCloudAuthPlugin({ apiToken: key, autoRefreshToken: true }));
+    const draco = new DRACOLoader().setDecoderPath(`${import.meta.env.BASE_URL}draco/`);
+    tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco }));
+    tiles.registerPlugin(new TileCompressionPlugin());
+    this.reorient = new ReorientationPlugin({ lat: 35.69 * D2R, lon: 139.7 * D2R, height: 0, recenter: true });
+    tiles.registerPlugin(this.reorient);
+    tiles.errorTarget = mobile ? 24 : 16;
+    tiles.lruCache.minBytesSize = (mobile ? 140 : 300) * 1e6;
+    tiles.lruCache.maxBytesSize = (mobile ? 220 : 500) * 1e6;
+    tiles.setCamera(camera);
+    tiles.setResolutionFromRenderer(camera, renderer);
+    // Google ships lit-looking photo textures: draw them unlit and tint them for dusk and night
+    tiles.addEventListener('load-model', ({ scene: model }) => {
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        const old = o.material;
+        const m = new THREE.MeshBasicMaterial({ map: old.map ?? null, color: this.tint, fog: true });
+        if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+        o.material = m; old.dispose?.();
+        this.mats.push(m);
+      });
+    });
+    tiles.addEventListener('dispose-model', ({ scene: model }) => {
+      model.traverse((o) => { if (o.isMesh) { const i = this.mats.indexOf(o.material); if (i >= 0) this.mats.splice(i, 1); o.material.dispose(); } });
+    });
+    tiles.addEventListener('load-error', () => { if (++this.errors > 25 && !this.calibrated) this.failed = true; });
+    flip.add(tiles.group);
+    this.tiles = tiles;
+    this.ray = new THREE.Raycaster(); this.ray.firstHitOnly = true;
+    this.lastProbe = 0;
+  }
+
+  get active() { return this.calibrated && !this.failed; }
+
+  setAnchor(reg, x, z) {
+    const [lat, lng] = toLatLng(reg, x, -z);
+    this.reorient.transformLatLonHeightToOrigin(lat * D2R, lng * D2R, 0);
+    const moved = this.anchor && (this.anchor.reg !== reg);
+    this.anchor = { reg, x, z };
+    this.holder.position.set(x, this.offset ?? 0, z);
+    this.holder.updateMatrixWorld(true);
+    if (moved) { this.calibrated = false; this.holder.visible = false; this.offset = null; }
+  }
+
+  // ground height of the real city under (x, z), in game metres (null if no tile there yet)
+  probe(x, z, y0) {
+    const hits = [];
+    for (const [dx, dz] of [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) {
+      this.ray.set(new THREE.Vector3(x + dx, y0 + 300, z + dz), new THREE.Vector3(0, -1, 0));
+      this.ray.far = 900;
+      const h = this.ray.intersectObject(this.tiles.group, true)[0];
+      if (h) hits.push(h.point.y);
+    }
+    if (hits.length < 3) return null;
+    hits.sort((a, b) => a - b);
+    return hits[1]; // second lowest: shrugs off one bad sample through a gap
+  }
+
+  update(dt, reg, px, pz, groundY, night, dusk, now) {
+    if (this.failed) return;
+    if (!this.anchor || this.anchor.reg !== reg || Math.hypot(px - this.anchor.x, pz - this.anchor.z) > 600) this.setAnchor(reg, px, pz);
+    this.camera.updateMatrixWorld();
+    this.tiles.setResolutionFromRenderer(this.camera, this.renderer);
+    this.tiles.update();
+    if (now - this.lastProbe > 400) {
+      this.lastProbe = now;
+      const hitY = this.probe(px, pz, groundY);
+      if (hitY != null) {
+        const raw = hitY - this.holder.position.y; // the city's own height for this spot
+        const want = groundY - raw;
+        if (this.offset == null || Math.abs(want - this.offset) > 25) this.offset = want;
+        else this.offset += (want - this.offset) * 0.25;
+        this.holder.position.y = this.offset;
+        if (!this.calibrated && this.tiles.visibleTiles.size > 4) { this.calibrated = true; this.holder.visible = true; }
+      }
+    }
+    this.tint.setRGB(1, 1, 1).lerp(DUSK, dusk * 0.45).lerp(NIGHT, night);
+    for (const m of this.mats) m.color.copy(this.tint);
+  }
+
+  attributions() {
+    const out = []; this.tiles.getAttributions(out);
+    return out.filter((a) => a.type === 'string').map((a) => a.value).join(' ');
+  }
+}
