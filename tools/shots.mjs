@@ -40,7 +40,7 @@ for (const [label, d, i, o] of SHOTS) {
     if (d != null) info = await page.evaluate(([d, i, o]) => window.__tw.view(d, i, o), [d, i, o ?? {}]);
     // let the real city stream in and refine
     await page.waitForFunction(() => window.__tw.real?.active || window.__tw.real?.failed, null, { timeout: 60000 }).catch(() => {});
-    await page.waitForTimeout(d == null ? 15000 : 22000);
+    await page.waitForTimeout(d == null ? 20000 : 35000);
     await page.screenshot({ path: `shots/${label}.png` });
     report.shots.push({ label, info, real: await page.evaluate(() => window.__tw.real), secs: Math.round((Date.now() - t0) / 1000) });
   } catch (e) { report.shots.push({ label, error: String(e).slice(0, 300) }); }

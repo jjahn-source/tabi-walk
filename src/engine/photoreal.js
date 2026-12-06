@@ -34,9 +34,9 @@ export class Photoreal {
     tiles.registerPlugin(new TileCompressionPlugin());
     this.reorient = new ReorientationPlugin({ lat: 35.69 * D2R, lon: 139.7 * D2R, height: 0, recenter: true });
     tiles.registerPlugin(this.reorient);
-    tiles.errorTarget = mobile ? 24 : 16;
-    tiles.lruCache.minBytesSize = (mobile ? 140 : 300) * 1e6;
-    tiles.lruCache.maxBytesSize = (mobile ? 220 : 500) * 1e6;
+    tiles.errorTarget = mobile ? 14 : 9;
+    tiles.lruCache.minBytesSize = (mobile ? 220 : 400) * 1e6;
+    tiles.lruCache.maxBytesSize = (mobile ? 330 : 650) * 1e6;
     tiles.setCamera(camera);
     tiles.setResolutionFromRenderer(camera, renderer);
     // Google ships lit-looking photo textures: draw them unlit and tint them for dusk and night
@@ -57,7 +57,7 @@ export class Photoreal {
     flip.add(tiles.group);
     this.tiles = tiles;
     this.ray = new THREE.Raycaster(); this.ray.firstHitOnly = true;
-    this.lastProbe = 0;
+    this.lastProbe = 0; this._o = new THREE.Vector3(); this._d = new THREE.Vector3();
   }
 
   get active() { return this.calibrated && !this.failed; }
@@ -84,6 +84,27 @@ export class Photoreal {
     if (hits.length < 3) return null;
     hits.sort((a, b) => a - b);
     return hits[1]; // second lowest: shrugs off one bad sample through a gap
+  }
+
+  // the real ground under (x, z): cast down from just above the current height so awnings,
+  // bridges and roofs overhead don't count; fall back to a cast from high up
+  groundAt(x, z, hint) {
+    if (!this.active) return null;
+    for (const [up, far] of [[2.2, 30], [90, 260]]) {
+      this.ray.set(this._o.set(x, hint + up, z), this._d.set(0, -1, 0)); this.ray.far = far;
+      const h = this.ray.intersectObject(this.tiles.group, true)[0];
+      if (h) return h.point.y;
+    }
+    return null;
+  }
+
+  // distance from `from` toward `to` before hitting the city (null if clear)
+  hitDistance(from, to) {
+    if (!this.active) return null;
+    const d = this._d.subVectors(to, from); const L = d.length(); if (L < 0.1) return null;
+    this.ray.set(this._o.copy(from), d.divideScalar(L)); this.ray.far = L;
+    const h = this.ray.intersectObject(this.tiles.group, true)[0];
+    return h ? h.distance : null;
   }
 
   update(dt, reg, px, pz, groundY, night, dusk, now) {

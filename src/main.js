@@ -48,7 +48,7 @@ const wantReal = () => !/[?&]boxes\b/.test(location.search) && S.real !== false;
 let real = null;
 try { if (wantReal()) real = new Photoreal(scene, renderer, camera, GMAPS_EMBED_KEY, { mobile }); } catch (e) { console.warn('photoreal', e); }
 const attrib = document.createElement('div'); attrib.className = 'g-attrib'; document.getElementById('ui').append(attrib);
-let realOn = false, attribAt = 0;
+let realOn = false, attribAt = 0, realDelta = null, realGroundAt = 0;
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
@@ -255,7 +255,17 @@ function frame(now) {
     const dx = pos.x - deck.cx, dz = pos.z - deck.cz, d = Math.hypot(dx, dz);
     if (d > 20.5) { pos.x = deck.cx + (dx / d) * 20.5; pos.z = deck.cz + (dz / d) * 20.5; }
     pos.y = deck.y;
-  } else pos.y = THREE.MathUtils.lerp(pos.y, world.groundAt(pos.x, pos.z), Math.min(1, dt * 12));
+  } else {
+    // on the real city, stand on its actual ground (stairs, slopes, bridges); else on the drawn one
+    let gy = world.groundAt(pos.x, pos.z);
+    if (realOn && (moving || realDelta == null || elapsed - realGroundAt > 0.5)) {
+      realGroundAt = elapsed;
+      const ry = real.groundAt(pos.x, pos.z, pos.y);
+      if (ry != null && Math.abs(ry - gy) < 40) realDelta = ry - gy;
+    }
+    if (realOn && realDelta != null) gy += realDelta;
+    pos.y = THREE.MathUtils.lerp(pos.y, gy, Math.min(1, dt * 12));
+  }
   player.position.copy(pos); player.rotation.y = heading; player.visible = !rig.fp;
   animateChibi(player, dt, moving ? Math.hypot(vx, vz) / 4 : 0);
   // followers
@@ -268,7 +278,7 @@ function frame(now) {
     const d = c.position.distanceTo(tmpV);
     if (d > 60) c.position.copy(tmpV);
     c.position.lerp(tmpV, Math.min(1, dt * 4));
-    c.position.y = deck ? deck.y : world.groundAt(c.position.x, c.position.z);
+    c.position.y = deck ? deck.y : world.groundAt(c.position.x, c.position.z) + (realOn && realDelta != null ? realDelta : 0);
     if (d > 0.05) c.rotation.y = Math.atan2(tmpV.x - c.position.x, tmpV.z - c.position.z);
     animateChibi(c, dt, Math.min(3, d * 2));
   });
@@ -295,7 +305,14 @@ function frame(now) {
   } else {
     // keep the camera out of buildings: pull it in toward the player when a wall is in the way
     let d = rig.dist;
-    if (!deck && d < 60) {
+    if (realOn && !deck) {
+      // the real city is one big mesh: cast from the player to where the camera wants to be
+      const want = tmpV.set(rig.target.x + Math.sin(rig.yaw) * Math.cos(rig.pitch) * d, rig.target.y + Math.sin(rig.pitch) * d, rig.target.z + Math.cos(rig.yaw) * Math.cos(rig.pitch) * d);
+      const h = real.hitDistance(rig.target, want);
+      const dd = h != null ? Math.max(2.5, h - 1) : d;
+      rig.camD = rig.camD == null ? dd : rig.camD + (dd - rig.camD) * Math.min(1, dt * (dd < rig.camD ? 14 : 3));
+      d = rig.camD;
+    } else if (!deck && d < 60) {
       const sx = Math.sin(rig.yaw), sz = Math.cos(rig.yaw), hor = Math.cos(rig.pitch);
       let free = false; // ignore walls we're already standing in (pins inside shops)
       for (let s = 0.8; s < d * hor; s += 0.8) { const b = world.blocked(rig.target.x + sx * s, rig.target.z + sz * s); if (!b) free = true; else if (free) { d = Math.max(1.6, (s - 0.9) / hor); break; } }
@@ -356,9 +373,10 @@ function frame(now) {
     sky.dome.material.depthTest = !pr;
     attrib.style.display = pr ? '' : 'none';
     if (!pr) { scene.fog.near = 250; scene.fog.far = 1500; }
-    else if (!rig.fp && rig.dist < 40) { rig.dist = 17; rig.pitch = 0.5; } // a little higher: the real city reads best from just above the street
-    for (const c of [player, ...crew]) c.scale.setScalar(pr ? 1.3 : 1);
+    else if (!rig.fp && rig.dist < 40) { rig.dist = 26; rig.pitch = 0.68; } // the real city reads best from a little above the street
+    realDelta = null;
   }
+  { const sc = pr ? 1.7 : 1; if (player.scale.x !== sc) for (const c of [player, ...crew]) c.scale.setScalar(sc); }
   if (pr) {
     landmarks.fuji.visible = false;
     scene.fog.near = 1800; scene.fog.far = 16000;
