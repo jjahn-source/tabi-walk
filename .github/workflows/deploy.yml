@@ -34,5 +34,18 @@ jobs:
       - run: touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v4
         with: { path: dist }
+      # Pages sometimes answers "Deployment failed, try again later": try up to three times
+      - id: d1
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.d1.outcome == 'failure'
+        run: sleep 60
+      - id: d2
+        if: steps.d1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.d1.outcome == 'failure' && steps.d2.outcome == 'failure'
+        run: sleep 120
       - id: d
+        if: steps.d1.outcome == 'failure' && steps.d2.outcome == 'failure'
         uses: actions/deploy-pages@v4
