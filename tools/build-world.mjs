@@ -1,3 +1,4 @@
+// v3
 // Builds the walkable world for Tabi Walk from open data.
 //   Buildings: Project PLATEAU 3D Tiles (MLIT Japan, CC BY 4.0), real LOD2 shapes where published,
 //              OpenStreetMap footprints elsewhere (Nara).
