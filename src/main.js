@@ -375,7 +375,7 @@ function frame(now) {
     const sunset = dayOf().sunset ? toMin(dayOf().sunset) / 60 : 16.5;
     const dusk = THREE.MathUtils.clamp(1 - Math.abs(S.clock / 60 - sunset) / 1.3, 0, 1);
     const v0 = real.version;
-    real.update(dt, current.reg, pos.x, pos.z, deck ? pos.y : world.groundAt(pos.x, pos.z), shared.night.value, dusk, performance.now());
+    real.update(dt, current.reg, pos.x, pos.z, deck ? pos.y : world.groundAt(pos.x, pos.z), shared.night.value, dusk, performance.now(), world.base);
     if (real.version !== v0) { realDelta = null; realGroundAt = 0; }
   }
   const pr = !!real?.active;

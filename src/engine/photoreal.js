@@ -14,6 +14,8 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { toLatLng } from '../lib/geo.js';
 
 const D2R = Math.PI / 180;
+// Geoid height (EGM2008, metres): Google's heights are ellipsoidal, the game's DEM is above sea level
+const GEOID = { tokyo: 36.7, hakone: 40.6, osaka: 37.6, kyoto: 37.9, nara: 38.3 };
 const NIGHT = new THREE.Color(0.2, 0.24, 0.42);
 const DUSK = new THREE.Color(1.0, 0.78, 0.62);
 
@@ -67,6 +69,10 @@ export class Photoreal {
 
   get active() { return this.calibrated && !this.failed; }
 
+  // where the city should sit: minus (the region's DEM base + geoid). Measuring alone can deadlock:
+  // a wrong first guess hides the ground from the camera, so nothing near loads to measure against.
+  expectedOffset(reg, base) { return -((base ?? 0) + (GEOID[reg] ?? 37.5)); }
+
   setAnchor(reg, x, z) {
     const [lat, lng] = toLatLng(reg, x, -z);
     this.reorient.transformLatLonHeightToOrigin(lat * D2R, lng * D2R, 0);
@@ -74,7 +80,7 @@ export class Photoreal {
     this.anchor = { reg, x, z };
     this.holder.position.set(x, this.offset ?? 0, z);
     this.holder.updateMatrixWorld(true);
-    if (moved) { this.calibrated = false; this.holder.visible = false; this.offset = null; this.version++; this.tiles.resetFailedTiles?.(); }
+    if (moved || this.offset == null) { this.calibrated = false; this.holder.visible = false; this.offset = this.expectedOffset(reg, this.base); this.holder.position.y = this.offset; this.holder.updateMatrixWorld(true); this.version++; this.tiles.resetFailedTiles?.(); }
   }
 
   // ground height of the real city under (x, z), in game metres (null if no tile there yet)
@@ -140,7 +146,8 @@ export class Photoreal {
     return best ? { x: best.x, z: best.z, y: best.y } : null;
   }
 
-  update(dt, reg, px, pz, groundY, night, dusk, now) {
+  update(dt, reg, px, pz, groundY, night, dusk, now, base) {
+    this.base = base;
     if (this.failed) return;
     if (!this.anchor || this.anchor.reg !== reg || Math.hypot(px - this.anchor.x, pz - this.anchor.z) > 600) this.setAnchor(reg, px, pz);
     this.camera.updateMatrixWorld();
@@ -160,11 +167,18 @@ export class Photoreal {
         const want = groundY - raw;
         // snap (no easing): a slow slide would leave the crew floating or sunk while it moves.
         // Coarse tiles come first and can be tens of metres off, so keep measuring and re-snap.
-        if (this.offset == null || Math.abs(want - this.offset) > 1.5) { this.offset = want; this.version++; }
+        const exp = this.expectedOffset(reg, this.base);
+        // coarse tiles arrive first and can be far off: only trust a measurement near the expected value
+        if (Math.abs(want - exp) < 18 && (this.offset == null || Math.abs(want - this.offset) > 1.5)) { this.offset = want; this.version++; }
+        if (Math.abs(want - exp) >= 18) { this.lastProbe = now - 200; return this.tintOnly(night, dusk); }
         this.holder.position.y = this.offset;
         if (!this.calibrated) { this.calibrated = true; this.everCalibrated = true; this.holder.visible = true; }
       }
     }
+    this.tintOnly(night, dusk);
+  }
+
+  tintOnly(night, dusk) {
     // a little lift: aerial photos are shot from above and streets come out dark
     this.tint.setRGB(1.16, 1.13, 1.08).lerp(DUSK, dusk * 0.45).lerp(NIGHT, night);
     for (const m of this.mats) m.color.copy(this.tint);
