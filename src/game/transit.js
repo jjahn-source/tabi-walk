@@ -139,7 +139,7 @@ function platformScene(ride, finalArrival = false) {
   // benches, pillars, crowd
   for (let i = -20; i <= 20; i += 10) { k.scene.add(box(0.6, 5.6, 0.6, toon(0xbfb7a6), i, 2.8, 1.5)); k.scene.add(box(2.2, 0.5, 0.6, toon(col), i + 3, 0.45, 2.8)); }
   const crowd = [];
-  for (let i = 0; i < 10; i++) { const c = makeChibi(CREW_LOOKS[(i + 3) % 8], { scale: 0.95 }); c.position.set(-18 + i * 4 + Math.random() * 2, 0, -1.4 + Math.random() * 3); c.rotation.y = Math.PI; k.scene.add(c); crowd.push(c); }
+  for (let i = 0; i < 10; i++) { const c = makeChibi(CREW_LOOKS[(i + 3) % 8], { scale: 0.95 }); const x = i < 6 ? -26 + i * 4 + Math.random() * 1.5 : 12 + (i - 6) * 4; c.position.set(x, 0, -1.6 + Math.random() * 1.2); c.rotation.y = Math.PI; k.scene.add(c); crowd.push(c); }
   // train
   const train = trainModel(L, ride);
   train.position.set(-120, 0, -5.2);
@@ -239,11 +239,17 @@ function interiorScene(ride, view, opts = {}) {
     if (ropeway) { k.scene.add(box(2.6, 2.4, 0.2, new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.25 }), 0, 1.4, -1.4)); }
     // LCD panel above the door
     if (!bus && !ropeway) { const lcd = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.4), new THREE.MeshBasicMaterial({ color: 0x111111 })); lcd.position.set(3, 2.25, 1.48); lcd.rotation.y = Math.PI; k.scene.add(lcd); }
-    k.cam.position.set(0.2, 1.3, 1.1); k.cam.lookAt(0, 1.45, -2);
+    k.cam.position.set(0, 1.5, 1.25); k.cam.lookAt(0, 1.5, -2);
     if (cable) k.scene.rotation.z = 0.18;
   }
   const crew = [];
-  if (!taxi && !flight) for (let i = 0; i < 4; i++) { const c = makeChibi(CREW_LOOKS[i + 1], { scale: 0.9 }); c.position.set(-2.2 + i * 1.1, boat ? 0 : 0.1, boat ? -2.5 : -0.4); c.rotation.y = Math.PI; if (!boat) c.position.y = 0.35; k.scene.add(c); crew.push(c); }
+  if (!taxi && !flight) for (let i = 0; i < 4; i++) {
+    const c = makeChibi(CREW_LOOKS[i + 1], { scale: 0.85 });
+    const xs = [-3.6, -2.7, 2.7, 3.6];
+    if (boat) { c.position.set(xs[i] * 1.2, 0, -2.6); c.rotation.y = Math.PI; }
+    else { c.position.set(xs[i], 0.38, -0.95); c.rotation.y = 0; }
+    k.scene.add(c); crew.push(c);
+  }
   return { ...k, win, crew, L };
 }
 
@@ -281,7 +287,7 @@ function gatesScene(L, label) {
 // ---------------------------------------------------------------- the player
 export class Transit {
   constructor(renderer, ui, state) { this.r = renderer; this.ui = ui; this.state = state; this.active = null; this.skip = false; }
-  resize(w, h) { if (this.active) { this.active.cam.aspect = w / h; this.active.cam.updateProjectionMatrix(); } }
+  resize(w, h) { if (this.active) { const c = this.active.cam; c.aspect = w / h; c.fov = w / h < 0.8 ? 78 : 60; c.updateProjectionMatrix(); } }
   show(k) { this.active = k; const s = this.r.getSize(new THREE.Vector2()); this.resize(s.x, s.y); if (this._fadeIn) { this._fadeIn = false; requestAnimationFrame(() => this.ui.fade(false)); } }
   frame(dt, t) { if (!this.active) return false; this.active.tick?.(dt, t); this.r.setRenderTarget(null); this.r.render(this.active.scene, this.active.cam); return true; }
   dispose() {

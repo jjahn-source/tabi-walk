@@ -23,7 +23,7 @@ export function toon(color = 0xffffff, opts = {}) {
 // Buildings: toon + procedural windows that light up at night. Vertex colour carries the wall colour,
 // vertex colour alpha is not used; a per-building seed rides in uv.x.
 export function buildingMaterial() {
-  const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
+  const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, flatShading: true });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uNight = shared.night;
     sh.vertexShader = sh.vertexShader
@@ -38,7 +38,8 @@ varying float vSeed;
 float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 {
-  vec3 n = normalize(vWNorm);
+  vec3 n = normalize(cross(dFdx(vWPos), dFdy(vWPos)));
+  if (n.y < 0.0 && abs(n.y) > 0.5) n = -n;
   float vert = 1.0 - smoothstep(0.25, 0.45, abs(n.y));
   if (n.y > 0.55) { diffuseColor.rgb *= 0.86; } // roofs a shade darker
   // window grid on walls: floors every 3.4 m, bays every 2.8 m along the wall

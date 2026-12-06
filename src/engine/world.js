@@ -16,10 +16,10 @@ const mats = {
   pole: toon(0x5a5866), lampHead: null, vend: toon(0xf2f2f2), vendRed: toon(0xe8323c), vendBlue: toon(0x2f6fd0), stripe: toon(0xf4f1ea), pillar: toon(0xb9b4c4),
   entrance: toon(0x3a3550), entranceRoof: toon(0xdfdbe8),
 };
-for (const k of ['road', 'roadMajor', 'walk', 'grass', 'forest', 'temple', 'platform', 'parking', 'stripe']) { mats[k].polygonOffset = true; mats[k].polygonOffsetFactor = -1; mats[k].polygonOffsetUnits = -2; }
+for (const k of ['road', 'roadMajor', 'walk', 'grass', 'forest', 'temple', 'platform', 'parking', 'stripe', 'rail']) { mats[k].side = THREE.DoubleSide; mats[k].polygonOffset = true; mats[k].polygonOffsetFactor = -1; mats[k].polygonOffsetUnits = -2; }
 mats.stripe.polygonOffsetUnits = -6;
 mats.walk.polygonOffsetUnits = -3; mats.road.polygonOffsetUnits = -4; mats.roadMajor.polygonOffsetUnits = -4;
-mats.water = new THREE.MeshToonMaterial({ color: PALETTE.water, gradientMap: mats.ground.gradientMap, transparent: true, opacity: 0.92 });
+mats.water = new THREE.MeshToonMaterial({ color: PALETTE.water, gradientMap: mats.ground.gradientMap, transparent: true, opacity: 0.92, side: THREE.DoubleSide });
 mats.water.onBeforeCompile = (sh) => {
   sh.uniforms.uTime = shared.time; sh.uniforms.uNight = shared.night;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix*vec4(transformed,1.0)).xyz;');
@@ -304,34 +304,53 @@ function buildTile(data, bin, i, j, regionBase, reg) {
     const posI = new Int16Array(bin, 0, V * 3);
     const off = Math.ceil((V * 3 * 2) / 4) * 4;
     const idxA = data.bld.i32 ? new Uint32Array(bin, off, I) : new Uint16Array(bin, off, I);
-    // flat-shaded, per-building colour
-    const pos = new Float32Array(I * 3), col = new Float32Array(I * 3), seed = new Float32Array(I);
+    // indexed geometry; faceted look comes from flatShading (screen-space normals), so vertices stay shared
+    const pos = new Float32Array(V * 3), col = new Float32Array(V * 3), seed = new Float32Array(V);
+    for (let v = 0; v < V; v++) { pos[v * 3] = posI[v * 3] / 50 + ox; pos[v * 3 + 1] = posI[v * 3 + 1] / 50 + yoff; pos[v * 3 + 2] = -(posI[v * 3 + 2] / 50 + on); }
     const pal = reg === 'kyoto' ? PALETTE.kyoto : reg === 'hakone' ? PALETTE.hakone : PALETTE.walls;
     blockedGrid = new Uint8Array(CN * CN);
     const c = new THREE.Color();
-    for (const [vs, , is, ic, hdm] of meta) {
+    const tri = new Float32Array(9);
+    for (const [vs, vc, is, ic, hdm] of meta) {
       const h = hdm / 10;
       const s = hashStr(`${i}_${j}_${is}`);
-      c.set((h > 45 ? PALETTE.tall : pal)[Math.floor(s * (h > 45 ? PALETTE.tall.length : pal.length))]);
-      // occasional bold accent building, very Tokyo
+      const tall = h > 45;
+      c.set((tall ? PALETTE.tall : pal)[Math.floor(s * (tall ? PALETTE.tall.length : pal.length))]);
       if (s > 0.93 && h < 30) c.set([0xe8323c, 0x3a7bd5, 0xffc83d, 0x3fb34f][Math.floor(s * 997) % 4]).lerp(new THREE.Color(0xffffff), 0.35);
-      for (let q = is; q < is + ic; q++) {
-        const v = idxA[q];
-        const x = posI[v * 3] / 50 + ox, y = posI[v * 3 + 1] / 50 + yoff, n = posI[v * 3 + 2] / 50 + on;
-        pos[q * 3] = x; pos[q * 3 + 1] = y; pos[q * 3 + 2] = -n;
-        col[q * 3] = c.r; col[q * 3 + 1] = c.g; col[q * 3 + 2] = c.b; seed[q] = s;
+      for (let v = vs; v < vs + vc; v++) { col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b; seed[v] = s; }
+      if (h > 2.2) for (let q = is; q < is + ic; q += 3) {
+        for (let k = 0; k < 3; k++) { const v = idxA[q + k]; tri[k * 3] = pos[v * 3]; tri[k * 3 + 1] = pos[v * 3 + 1]; tri[k * 3 + 2] = pos[v * 3 + 2]; }
+        rasterTri(blockedGrid, tri, 0, ox, on);
       }
-      // rasterize footprint into the collision grid (only if more than 2.2 m tall)
-      if (h > 2.2) for (let q = is; q < is + ic; q += 3) rasterTri(blockedGrid, pos, q, ox, on);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+    g.setIndex(new THREE.BufferAttribute(idxA, 1));
     g.computeVertexNormals();
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, mats.bld);
     group.add(m);
+  }
+
+  // ---- sample-town boxes (only when the real map is missing)
+  if (data.fakeBlds) {
+    const pos = [], col = [], seed = [];
+    blockedGrid = new Uint8Array(CN * CN);
+    const c = new THREE.Color();
+    for (const b of data.fakeBlds) {
+      const g0 = ground(b.x, b.n), s = b.s;
+      c.set(PALETTE.walls[Math.floor(s * PALETTE.walls.length)]);
+      const X = [b.x - b.w / 2, b.x + b.w / 2], N = [b.n - b.d / 2, b.n + b.d / 2], Y = [g0, g0 + b.h];
+      const v = (i, j, k) => [X[i], Y[j], -N[k]];
+      const quads = [[v(0,0,0), v(1,0,0), v(1,1,0), v(0,1,0)], [v(1,0,1), v(0,0,1), v(0,1,1), v(1,1,1)], [v(0,0,1), v(0,0,0), v(0,1,0), v(0,1,1)], [v(1,0,0), v(1,0,1), v(1,1,1), v(1,1,0)], [v(0,1,0), v(1,1,0), v(1,1,1), v(0,1,1)]];
+      for (const q of quads) for (const t of [[0, 1, 2], [0, 2, 3]]) for (const k of t) { pos.push(...q[k]); col.push(c.r, c.g, c.b); seed.push(s); }
+      for (let gx = Math.floor((X[0] - ox) / CELL); gx <= Math.floor((X[1] - ox) / CELL); gx++) for (let gn = Math.floor((N[0] - on) / CELL); gn <= Math.floor((N[1] - on) / CELL); gn++) if (gx >= 0 && gn >= 0 && gx < CN && gn < CN) blockedGrid[gn * CN + gx] = 1;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('seed', new THREE.Float32BufferAttribute(seed, 1));
+    g.computeVertexNormals(); group.add(new THREE.Mesh(g, mats.bld));
   }
 
   // ---- props
@@ -557,5 +576,13 @@ function fakeTile(i, j) {
     roads.push({ c: k % 160 === 0 ? 'secondary' : 'residential', w: k % 160 === 0 ? 10 : 5, p: [ox + k, on, ox + k, on + TILE] });
     roads.push({ c: k % 160 === 0 ? 'secondary' : 'residential', w: k % 160 === 0 ? 10 : 5, p: [ox, on + k, ox + TILE, on + k] });
   }
-  return { i, j, base: null, roads, rails: [], water: [], green, pois: [], ent: [], stations: [], trees: [], lamps: [], vend: [], bus: [], aerial: [], elev: null, bld: null, fake: 1, fakeBlocks: rnd };
+  const fakeBlds = [];
+  for (let bx = 0; bx < TILE; bx += 80) for (let bn = 0; bn < TILE; bn += 80) {
+    if (rnd() < 0.12) { green.push({ k: 'park', p: [ox + bx + 8, on + bn + 8, ox + bx + 72, on + bn + 8, ox + bx + 72, on + bn + 72, ox + bx + 8, on + bn + 72], t: [0, 1, 2, 0, 2, 3] }); continue; }
+    for (let k = 0; k < 6; k++) {
+      const w = 10 + rnd() * 14, d = 10 + rnd() * 14;
+      fakeBlds.push({ x: ox + bx + 10 + w / 2 + (k % 3) * 20, n: on + bn + 10 + d / 2 + Math.floor(k / 3) * 30, w: Math.min(w, 18), d: Math.min(d, 26), h: 6 + rnd() * (rnd() > 0.85 ? 60 : 18), s: rnd() });
+    }
+  }
+  return { i, j, base: null, roads, rails: [], water: [], green, pois: [], ent: [], stations: [], trees: [], lamps: [], vend: [], bus: [], aerial: [], elev: null, bld: null, fake: 1, fakeBlds };
 }
