@@ -108,6 +108,33 @@ export class Photoreal {
     return h ? h.distance : null;
   }
 
+  // Pins often sit inside a building (a shop, a station). Find the nearest open street-level spot:
+  // sample heights from high up around (x, z); street level is the low ground nearby.
+  findStreet(x, z) {
+    if (!this.active) return null;
+    const pts = [];
+    for (let r = 0; r <= 48; r += 4) {
+      const n = r === 0 ? 1 : Math.round((2 * Math.PI * r) / 4);
+      for (let a = 0; a < n; a++) {
+        const px = x + Math.cos((a / n) * 6.283) * r, pz = z + Math.sin((a / n) * 6.283) * r;
+        this.ray.set(this._o.set(px, 6000, pz), this._d.set(0, -1, 0)); this.ray.far = 12000;
+        const h = this.ray.intersectObject(this.tiles.group, true)[0];
+        if (h) pts.push({ x: px, z: pz, y: h.point.y, r });
+      }
+    }
+    if (pts.length < 8) return null;
+    const ys = pts.map((p) => p.y).sort((a, b) => a - b);
+    const street = ys[Math.floor(ys.length * 0.1)];
+    const here = pts.find((p) => p.r === 0);
+    if (here && here.y < street + 2) return null; // already on the street
+    // nearest spot at street level whose neighbours are too (not a narrow gap between roofs)
+    const ok = (p) => p.y < street + 1.8;
+    const good = pts.filter((p) => ok(p) && pts.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) < 6.5 && q !== p).every(ok));
+    good.sort((a, b) => a.r - b.r);
+    const best = good[0] ?? pts.filter(ok).sort((a, b) => a.r - b.r)[0];
+    return best ? { x: best.x, z: best.z, y: best.y } : null;
+  }
+
   update(dt, reg, px, pz, groundY, night, dusk, now) {
     if (this.failed) return;
     if (!this.anchor || this.anchor.reg !== reg || Math.hypot(px - this.anchor.x, pz - this.anchor.z) > 600) this.setAnchor(reg, px, pz);
@@ -123,10 +150,11 @@ export class Photoreal {
         if (this.offset == null || Math.abs(want - this.offset) > 25) this.offset = want;
         else this.offset += (want - this.offset) * 0.25;
         this.holder.position.y = this.offset;
-        if (!this.calibrated && this.tiles.visibleTiles.size > 4) { this.calibrated = true; this.holder.visible = true; }
+        if (!this.calibrated) { this.calibrated = true; this.holder.visible = true; this.justCalibrated = true; }
       }
     }
-    this.tint.setRGB(1, 1, 1).lerp(DUSK, dusk * 0.45).lerp(NIGHT, night);
+    // a little lift: aerial photos are shot from above and streets come out dark
+    this.tint.setRGB(1.16, 1.13, 1.08).lerp(DUSK, dusk * 0.45).lerp(NIGHT, night);
     for (const m of this.mats) m.color.copy(this.tint);
   }
 

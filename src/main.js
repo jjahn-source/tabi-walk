@@ -48,7 +48,7 @@ const wantReal = () => !/[?&]boxes\b/.test(location.search) && S.real !== false;
 let real = null;
 try { if (wantReal()) real = new Photoreal(scene, renderer, camera, GMAPS_EMBED_KEY, { mobile }); } catch (e) { console.warn('photoreal', e); }
 const attrib = document.createElement('div'); attrib.className = 'g-attrib'; document.getElementById('ui').append(attrib);
-let realOn = false, attribAt = 0, realDelta = null, realGroundAt = 0;
+let realOn = false, attribAt = 0, realDelta = null, realGroundAt = 0, streetCheckAt = 0;
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
@@ -197,6 +197,7 @@ async function teleport(reg, x, z, face) {
   crew.forEach((c, k) => { c.position.set(x - Math.sin(heading) * (k + 1) * 1.2, pos.y, z - Math.cos(heading) * (k + 1) * 1.2); });
   player.position.copy(pos);
   rig.target.copy(pos);
+  streetCheckAt = performance.now() / 1000 + 2.5; // on the real city, step out of any building the pin sits in
   ambience(reg === 'hakone' ? 'mountain' : reg === 'kyoto' || reg === 'nara' ? 'kyoto' : 'city');
 }
 
@@ -368,7 +369,7 @@ function frame(now) {
   const pr = !!real?.active;
   if (pr !== realOn) {
     realOn = pr;
-    world.root.visible = !pr; landmarks.group.visible = !pr;
+    landmarks.group.visible = !pr;
     camera.far = pr ? 40000 : 3000; camera.near = pr ? 0.5 : 0.3; camera.updateProjectionMatrix();
     sky.dome.material.depthTest = !pr;
     attrib.style.display = pr ? '' : 'none';
@@ -376,6 +377,15 @@ function frame(now) {
     else if (!rig.fp && rig.dist < 40) { rig.dist = 26; rig.pitch = 0.68; } // the real city reads best from a little above the street
     realDelta = null;
   }
+  if (pr && streetCheckAt && performance.now() / 1000 > streetCheckAt && !deck) {
+    streetCheckAt = 0;
+    const st = real.findStreet(pos.x, pos.z);
+    if (st) { pos.x = st.x; pos.z = st.z; realDelta = null; realGroundAt = 0; trail.length = 0; crew.forEach((c) => c.position.set(st.x, c.position.y, st.z)); rig.target.set(st.x, pos.y + 1.4, st.z); }
+  }
+  // on the real city keep only the game's own touches: shop signs, station exits, vending machines,
+  // fairy lights; lifted by the local height difference so they sit on the real street
+  world.root.position.y = pr && realDelta != null ? realDelta : 0;
+  for (const t of world.tiles.values()) if (t.realMode !== pr) { t.realMode = pr; t.group.userData.real = pr; for (const o of t.group.children) o.visible = !pr || !!o.userData.overlay; }
   { const sc = pr ? 1.7 : 1; if (player.scale.x !== sc) for (const c of [player, ...crew]) c.scale.setScalar(sc); }
   if (pr) {
     landmarks.fuji.visible = false;
@@ -802,6 +812,7 @@ function settings() {
       <button class="link-btn" data-s="ink">${ink.enabled ? 'Ink outlines: on' : 'Ink outlines: off'}</button>
       <button class="link-btn" data-s="sharp">${pixelRatio > 1.3 ? 'Sharpness: high' : 'Sharpness: battery saver'}</button>
       <button class="link-btn" data-s="far">${world.radius > 700 ? 'View distance: far' : 'View distance: normal'}</button>
+      <button class="link-btn" data-s="real">${S.real === false ? 'City: drawn (light)' : 'City: real 3D (Google)'}</button>
       <button class="link-btn red" data-s="reset">Reset progress</button>
     </div>
     <h3>Street View inside the game</h3>
@@ -814,6 +825,7 @@ function settings() {
   s.querySelector('[data-s=sound]').addEventListener('click', () => { setSound(!soundOn()); settings(); });
   s.querySelector('[data-s=ink]').addEventListener('click', () => { ink.enabled = !ink.enabled; settings(); });
   s.querySelector('[data-s=sharp]').addEventListener('click', () => { pixelRatio = pixelRatio > 1.3 ? 1 : Math.min(window.devicePixelRatio || 1, 2); resize(); settings(); });
+  s.querySelector('[data-s=real]').addEventListener('click', () => { S.real = S.real === false; save(S); location.reload(); });
   s.querySelector('[data-s=far]').addEventListener('click', () => { world.radius = world.radius > 700 ? 620 : 950; settings(); });
   s.querySelector('[data-s=reset]').addEventListener('click', () => { if (s.querySelector('[data-s=reset]').dataset.sure) { S = reset(); transit.state = S; location.reload(); } else { s.querySelector('[data-s=reset]').dataset.sure = 1; s.querySelector('[data-s=reset]').textContent = 'Tap again to reset'; } });
   s.querySelector('[data-gkey]').addEventListener('change', (e) => { S.gkey = e.target.value.trim(); saveSoon(); ui.toast(S.gkey ? 'Street View on' : 'Street View off'); });

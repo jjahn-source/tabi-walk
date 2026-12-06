@@ -420,7 +420,7 @@ function buildTile(data, bin, i, j, regionBase, reg) {
     if (pts.length) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
       const fl = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.28, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-      fl.userData.ownMat = true; group.add(fl);
+      fl.userData.ownMat = true; fl.userData.overlay = true; group.add(fl);
       anim.push(() => { fl.visible = shared.night.value > 0.35; });
     }
   }
@@ -459,6 +459,7 @@ function buildTile(data, bin, i, j, regionBase, reg) {
     const bodyIm = new THREE.InstancedMesh(PG.vend, mats.vend, vend.length);
     const faceIm = new THREE.InstancedMesh(PG.vendFace, mats.vendGlow, vend.length);
     vend.forEach(([x, n, rot = 0], q) => { Q.setFromAxisAngle(P.set(0, 1, 0), rot); M.compose(P.set(x, ground(x, n), -n), Q, S.set(1, 1, 1)); bodyIm.setMatrixAt(q, M); faceIm.setMatrixAt(q, M); bodyIm.setColorAt(q, new THREE.Color([0xf2f2f2, 0xe8323c, 0x2f6fd0, 0x3fb34f][q % 4])); });
+    bodyIm.userData.overlay = faceIm.userData.overlay = true;
     group.add(bodyIm, faceIm);
   }
   // traffic signals
@@ -471,10 +472,10 @@ function buildTile(data, bin, i, j, regionBase, reg) {
     anim.push((dt) => { tt += dt; const green = tt % 24 < 14; li.material = green ? mats.sigGreen : (tt % 24 < 17 ? mats.sigYellow : mats.sigRed); });
   }
   // station exits
-  for (const e of data.ent ?? []) group.add(stationExit(e, ground));
+  for (const e of data.ent ?? []) { const ex = stationExit(e, ground); ex.userData.overlay = true; group.add(ex); }
   // shop and place signs
   const signs = signBoard(data.pois ?? [], ground, seedR, free);
-  if (signs) group.add(signs);
+  if (signs) { signs.userData.overlay = true; group.add(signs); }
 
   return {
     i, j, data, group, anim, ground,
@@ -617,7 +618,7 @@ function addTrain(group, anim, rail, ground, rnd) {
   const cycle = total + 600;
   anim.push((dt) => {
     t = (t + dt * speed) % cycle;
-    const vis = t < total;
+    const vis = t < total && !group.userData.real;
     train.visible = vis; if (!vis) return;
     train.children.forEach((car, k) => { const d = t - k * 20.5; if (d < 0) { car.visible = false; return; } car.visible = true; at(d, A); at(d + 1, B); car.position.copy(A); car.lookAt(B); });
   });
