@@ -53,7 +53,12 @@ export class Photoreal {
     tiles.addEventListener('dispose-model', ({ scene: model }) => {
       model.traverse((o) => { if (o.isMesh) { const i = this.mats.indexOf(o.material); if (i >= 0) this.mats.splice(i, 1); o.material.dispose(); } });
     });
-    tiles.addEventListener('load-error', () => { if (++this.errors > 25 && !this.calibrated) this.failed = true; });
+    tiles.addEventListener('load-error', ({ error, url }) => {
+      // tiles dropped mid-download (you moved on) abort their fetch: that's not a failure
+      if (error?.name === 'AbortError' || /abort/i.test(String(error?.message))) return;
+      this.errors++; this.lastError = `${String(error?.message ?? error).slice(0, 120)} ${String(url ?? '').slice(0, 80)}`;
+      if (this.errors > 25 && !this.calibrated && !this.everCalibrated) this.failed = true;
+    });
     flip.add(tiles.group);
     this.tiles = tiles;
     this.ray = new THREE.Raycaster(); this.ray.firstHitOnly = true;
@@ -69,7 +74,7 @@ export class Photoreal {
     this.anchor = { reg, x, z };
     this.holder.position.set(x, this.offset ?? 0, z);
     this.holder.updateMatrixWorld(true);
-    if (moved) { this.calibrated = false; this.holder.visible = false; this.offset = null; this.version++; }
+    if (moved) { this.calibrated = false; this.holder.visible = false; this.offset = null; this.version++; this.tiles.resetFailedTiles?.(); }
   }
 
   // ground height of the real city under (x, z), in game metres (null if no tile there yet)
@@ -151,7 +156,7 @@ export class Photoreal {
         // Coarse tiles come first and can be tens of metres off, so keep measuring and re-snap.
         if (this.offset == null || Math.abs(want - this.offset) > 1.5) { this.offset = want; this.version++; }
         this.holder.position.y = this.offset;
-        if (!this.calibrated) { this.calibrated = true; this.holder.visible = true; this.justCalibrated = true; }
+        if (!this.calibrated) { this.calibrated = true; this.everCalibrated = true; this.holder.visible = true; }
       }
     }
     // a little lift: aerial photos are shot from above and streets come out dark
@@ -161,7 +166,8 @@ export class Photoreal {
 
   stats() {
     const st = this.tiles.stats ?? {};
-    return { down: st.downloading, parse: st.parsing, vis: st.visible, act: st.active, used: st.used, failed: st.failed, y: Math.round(this.holder.position.y), cal: this.calibrated };
+    const e = new THREE.Vector3().setFromMatrixPosition(this.tiles.group.matrixWorld);
+    return { down: st.downloading, parse: st.parsing, vis: st.visible, act: st.active, used: st.used, inF: st.inFrustum, refused: st.refused, tfail: st.failed, broke: this.failed, y: Math.round(this.holder.position.y), cal: this.calibrated, gx: Math.round(e.x / 1000), gy: Math.round(e.y / 1000), gz: Math.round(e.z / 1000), cache: Math.round((this.tiles.lruCache.cachedBytes ?? 0) / 1e6), last: this.lastError };
   }
 
   attributions() {
