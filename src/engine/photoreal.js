@@ -76,8 +76,9 @@ export class Photoreal {
   probe(x, z, y0) {
     const hits = [];
     for (const [dx, dz] of [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) {
-      this.ray.set(new THREE.Vector3(x + dx, y0 + 300, z + dz), new THREE.Vector3(0, -1, 0));
-      this.ray.far = 900;
+      // from far above: before calibration the city can sit hundreds of metres off (Hakone is ~1 km up)
+      this.ray.set(new THREE.Vector3(x + dx, 6000, z + dz), new THREE.Vector3(0, -1, 0));
+      this.ray.far = 12000;
       const h = this.ray.intersectObject(this.tiles.group, true)[0];
       if (h) hits.push(h.point.y);
     }

@@ -7,18 +7,18 @@ const URL = process.argv[2] ?? 'https://jjahn-source.github.io/tabi-walk/';
 const SHOTS = [
   // label, day, stop, options
   ['title', null],
-  ['ikebukuro-horumon', 0, 2, { clock: '15:30', dist: 17, pitch: 0.5 }],
-  ['shibuya-sky', 2, 2, { clock: '14:00', dist: 17, pitch: 0.5 }],
-  ['sensoji', 2, 0, { dist: 17, pitch: 0.5 }],
-  ['akihabara', 2, 1, { dist: 17, pitch: 0.5 }],
-  ['shibuya-street-low', 2, 2, { clock: '14:00', dist: 7, pitch: 0.22 }],
-  ['hakone-owakudani', 5, 0, { dist: 30, pitch: 0.6 }],
-  ['dotonbori-glico', 6, 3, { clock: '15:00', dist: 17, pitch: 0.5 }],
-  ['dotonbori-night', 6, 3, { clock: '19:30', dist: 17, pitch: 0.5 }],
-  ['kiyomizu', 8, 2, { dist: 17, pitch: 0.5 }],
-  ['nara-todaiji', 9, 1, { dist: 20, pitch: 0.5 }],
-  ['osaka-castle', 10, 0, { dist: 40, pitch: 0.55 }],
-  ['kabukicho', 11, 4, { clock: '16:00', dist: 17, pitch: 0.5 }],
+  ['ikebukuro-horumon', 0, 2, { clock: '15:30' }],
+  ['shibuya-sky', 2, 2, { clock: '14:00' }],
+  ['sensoji', 2, 0, {}],
+  ['akihabara', 2, 1, {}],
+  ['shibuya-street-low', 2, 2, { clock: '14:00', dist: 8, pitch: 0.25 }],
+  ['hakone-owakudani', 5, 0, {}],
+  ['dotonbori-glico', 6, 3, { clock: '15:00' }],
+  ['dotonbori-night', 6, 3, { clock: '19:30' }],
+  ['kiyomizu', 8, 2, {}],
+  ['nara-todaiji', 9, 1, {}],
+  ['osaka-castle', 10, 0, { dist: 60, pitch: 0.7 }],
+  ['kabukicho', 11, 4, { clock: '16:00' }],
 ];
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
 

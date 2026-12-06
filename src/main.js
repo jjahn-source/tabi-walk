@@ -888,7 +888,7 @@ async function view(d, i, o = {}) {
   const L = localOf(st, st.id);
   S.dayIdx = d; S.clock = o.clock != null ? toMin(o.clock) : toMin(st.t);
   await teleport(L.reg, L.x, L.z);
-  if (o.yaw != null) rig.yaw = o.yaw; if (o.dist != null) rig.dist = o.dist; if (o.pitch != null) rig.pitch = o.pitch;
+  if (o.yaw != null) rig.yaw = o.yaw; rig.dist = o.dist ?? 26; rig.pitch = o.pitch ?? 0.68;
   return { name: st.name, reg: L.reg };
 }
 window.__tw = { S, world, pos, rig, playDay, jump, input, route, menu, view, get real() { return real && { active: real.active, failed: real.failed, errors: real.errors, tiles: real.tiles.visibleTiles.size, offset: real.offset, attrib: real.attributions() }; }, mg: (id) => MINIGAMES[id].play(ui, S, { sfx }), get state() { return S; } };
