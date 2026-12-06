@@ -182,13 +182,20 @@ export class Ink {
     this.rt.depthTexture = new THREE.DepthTexture(2, 2);
     this.rt.depthTexture.type = THREE.UnsignedIntType;
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { tC: { value: null }, tD: { value: null }, res: { value: new THREE.Vector2(1, 1) }, near: { value: 0.3 }, far: { value: 5000 }, ink: { value: new THREE.Color(0x2a1f3d) }, strength: { value: 1 } },
+      uniforms: { tC: { value: null }, tD: { value: null }, res: { value: new THREE.Vector2(1, 1) }, near: { value: 0.3 }, far: { value: 5000 }, ink: { value: new THREE.Color(0x2a1f3d) }, strength: { value: 1 }, tilt: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: `uniform sampler2D tC, tD; uniform vec2 res; uniform float near, far, strength; uniform vec3 ink; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tC, tD; uniform vec2 res; uniform float near, far, strength, tilt; uniform vec3 ink; varying vec2 vUv;
         float ld(float z){ float n = z * 2.0 - 1.0; return 2.0 * near * far / (far + near - n * (far - near)); }
         void main(){
-          vec3 c = texture2D(tC, vUv).rgb;
           vec2 px = 1.0 / res;
+          vec3 c = texture2D(tC, vUv).rgb;
+          // diorama tilt-shift: blur away from the middle band when zoomed far out
+          float bl = tilt * smoothstep(0.12, 0.45, abs(vUv.y - 0.5)) * 6.0;
+          if (bl > 0.3) {
+            vec3 acc = c; float w = 1.0;
+            for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; vec2 o = vec2(cos(a), sin(a)) * px * bl; acc += texture2D(tC, vUv + o).rgb + texture2D(tC, vUv + o * 2.0).rgb; w += 2.0; }
+            c = acc / w;
+          }
           float d = ld(texture2D(tD, vUv).r);
           float dl = ld(texture2D(tD, vUv - vec2(px.x, 0.0)).r), dr = ld(texture2D(tD, vUv + vec2(px.x, 0.0)).r);
           float du = ld(texture2D(tD, vUv + vec2(0.0, px.y)).r), dd = ld(texture2D(tD, vUv - vec2(0.0, px.y)).r);
@@ -196,8 +203,8 @@ export class Ink {
           float e = smoothstep(0.035, 0.09, lap) * (1.0 - smoothstep(350.0, 900.0, d));
           // a touch of saturation and warmth
           float l = dot(c, vec3(0.299, 0.587, 0.114));
-          c = mix(vec3(l), c, 1.2);
-          c = mix(c, ink, e * 0.85 * strength);
+          c = mix(vec3(l), c, 1.2 + tilt * 0.25);
+          c = mix(c, ink, e * 0.85 * strength * (1.0 - smoothstep(0.3, 2.5, bl)));
           gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
         }`,

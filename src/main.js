@@ -79,13 +79,13 @@ canvas.addEventListener('pointermove', (e) => {
   } else if (pointers.size === 2) {
     p.x = e.clientX; p.y = e.clientY;
     const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (pinch0) rig.dist = THREE.MathUtils.clamp(rig.dist * (pinch0 / d), 5, 90); pinch0 = d; return;
+    if (pinch0) rig.dist = THREE.MathUtils.clamp(rig.dist * (pinch0 / d), 5, 320); pinch0 = d; return;
   }
   p.x = e.clientX; p.y = e.clientY;
 });
 const endPtr = (e) => { pointers.delete(e.pointerId); pinch0 = 0; };
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
-canvas.addEventListener('wheel', (e) => { rig.dist = THREE.MathUtils.clamp(rig.dist * (1 + Math.sign(e.deltaY) * 0.1), 5, 90); }, { passive: true });
+canvas.addEventListener('wheel', (e) => { rig.dist = THREE.MathUtils.clamp(rig.dist * (1 + Math.sign(e.deltaY) * 0.1), 5, 320); }, { passive: true });
 
 function bindStick(h) {
   const stick = h.querySelector('.stick'), knob = stick.querySelector('i'); let id = null, cx = 0, cy = 0;
@@ -285,6 +285,7 @@ function frame(now) {
     camera.lookAt(rig.target);
   }
   // world
+  world.radius = deck ? 1100 : rig.dist > 120 ? 900 : 620;
   world.update(pos.x, pos.z);
   world.animate(dt, camera.position);
   landmarks.animate(dt, elapsed);
@@ -314,6 +315,7 @@ function frame(now) {
   updateLabels();
   // HUD
   ui.setClock(`${dayOf().dow.toUpperCase()} 12/${dayOf().date.slice(8)}`, S.clock);
+  ink.mat.uniforms.tilt.value = THREE.MathUtils.clamp((rig.dist - 60) / 120, 0, 1) * (rig.fp ? 0 : 1);
   ink.render(scene, camera);
 }
 function remainingRoute() {
@@ -585,6 +587,7 @@ function stopSheet(stop, onClose) {
     </ul>
     ${docBlock(stop)}
     ${rides.length ? `<h3>Getting there</h3><div class="ride-strip">${rides.map((r) => { const L = LINES[r.line] ?? {}; return `<div class="ride"><i style="background:${esc(L.color ?? '#888')}"></i><div><div class="ln">${esc(L.name ?? r.line)}${r.train ? ` · ${esc(r.train)}` : ''}</div><div class="st">${esc(r.from?.name ?? '')} → ${esc(r.to?.name ?? '')}${r.depart ? ` · dep ${esc(r.depart)}` : ''}${r.derived ? ' · route guessed' : ''}</div></div><span class="mn">${r.minutes ? esc(r.minutes) + ' min' : ''}</span></div>`; }).join('')}</div>${stop.go?.fare ? `<p class="small">Fare ≈ ${esc(yen(stop.go.fare.yen))} (estimate)</p>` : ''}` : ''}
+    ${S.gkey ? `<h3>Look around (Street View)</h3><iframe title="Street View" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" style="width:100%;aspect-ratio:4/3;border:3px solid #15121a;border-radius:16px" src="https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(S.gkey)}&location=${mapsQ}&fov=90"></iframe>` : ''}
     <div class="links">
       <a class="link-btn red" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${mapsQ}" target="_blank" rel="noopener">Look around for real (Street View)</a>
       <a class="link-btn" href="https://www.google.com/maps/search/?api=1&query=${mapsQ}" target="_blank" rel="noopener">Open in Google Maps</a>
@@ -716,6 +719,9 @@ function settings() {
       <button class="link-btn" data-s="far">${world.radius > 700 ? 'View distance: far' : 'View distance: normal'}</button>
       <button class="link-btn red" data-s="reset">Reset progress</button>
     </div>
+    <h3>Street View inside the game</h3>
+    <p class="small">Paste a Google Maps Embed API key (free, unlimited) to see a 360° Street View in every stop's details. It stays on this phone only.</p>
+    <input data-gkey value="${esc(S.gkey ?? '')}" placeholder="AIza…" aria-label="Google Maps Embed API key" style="font:inherit;font-size:16px;padding:10px;border-radius:12px;border:2px solid #15121a;width:100%">
     <h3>Your look</h3>
     <div class="links">${CREW_LOOKS.map((l, i) => `<button class="link-btn" data-look="${i}" aria-label="Look ${i + 1}" style="background:#${l.coat.toString(16).padStart(6, '0')};color:${[0, 1, 4, 5].includes(i) ? '#fff' : '#15121a'}">${(S.look ?? 0) === i ? '✓' : i + 1}</button>`).join('')}</div>
     <h3>Crew names</h3>
@@ -725,6 +731,7 @@ function settings() {
   s.querySelector('[data-s=sharp]').addEventListener('click', () => { pixelRatio = pixelRatio > 1.3 ? 1 : Math.min(window.devicePixelRatio || 1, 2); resize(); settings(); });
   s.querySelector('[data-s=far]').addEventListener('click', () => { world.radius = world.radius > 700 ? 620 : 950; settings(); });
   s.querySelector('[data-s=reset]').addEventListener('click', () => { if (s.querySelector('[data-s=reset]').dataset.sure) { S = reset(); transit.state = S; location.reload(); } else { s.querySelector('[data-s=reset]').dataset.sure = 1; s.querySelector('[data-s=reset]').textContent = 'Tap again to reset'; } });
+  s.querySelector('[data-gkey]').addEventListener('change', (e) => { S.gkey = e.target.value.trim(); saveSoon(); ui.toast(S.gkey ? 'Street View on' : 'Street View off'); });
   s.querySelectorAll('[data-look]').forEach((b) => b.addEventListener('click', () => { setLook(+b.dataset.look); settings(); }));
   s.querySelectorAll('[data-n]').forEach((inp) => inp.addEventListener('change', () => { S.names[+inp.dataset.n] = inp.value.slice(0, 14); saveSoon(); }));
 }

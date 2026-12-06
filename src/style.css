@@ -214,3 +214,4 @@ a { color: inherit; }
 .stopflag small { display: block; font: 11px/1 var(--display); color: var(--gold); }
 .stopflag.dim { background: var(--paper); color: var(--ink); }
 .stopflag.dim small { color: var(--red); }
+@media (pointer: coarse) { .act { bottom: calc(var(--safe-b) + 160px); } }
