@@ -14,7 +14,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import draco3d from 'draco3dgltf';
 import { MeshoptDecoder } from 'meshoptimizer';
-import { DAYS, ST } from '../src/data/trip.js';
+import { DAYS, ST, dayStartOf } from '../src/data/trip.js';
 import { osmBlock, haveOsmium, prepareBlocks } from './osm-local.mjs';
 import { REGIONS, TILE, regionOf, toLocal, toLatLng, haversine, tileOf, tileKey, ecefToGeodetic } from '../src/lib/geo.js';
 
@@ -61,8 +61,12 @@ async function pool(items, n, fn) {
 const points = []; // {lat,lng,kind,id,name}
 const walks = [];  // {id, from:{lat,lng}, to:{lat,lng}, fromHint, toHint}
 for (const d of DAYS) {
-  let prev = null;
+  // each team walks from its own previous stop; the first stop of the day starts at the stay
+  const start = { ...dayStartOf(d.date), id: null };
+  const prevBy = { crew: start, john: start };
   for (const s of d.stops) {
+    const teams = s.who ? [s.who] : ['crew', 'john'];
+    const prev = prevBy[teams[0]];
     points.push({ id: s.id, lat: s.lat, lng: s.lng, kind: 'stop', name: s.name, ja: s.ja, osm: s.osm });
     const rides = s.go?.rides ?? [];
     for (const r of rides) for (const p of [r.from, r.to]) if (p?.lat) points.push({ id: `${s.id}:${p.name}`, lat: p.lat, lng: p.lng, kind: 'station', name: p.name, ja: p.ja });
@@ -75,7 +79,7 @@ for (const d of DAYS) {
         if (!['taxi'].includes(last.line) && haversine(last.to.lat, last.to.lng, s.lat, s.lng) > 30) walks.push({ id: `${s.id}:egress`, from: last.to, to: s, kind: 'egress', station: last.to, line: last.line });
       }
     }
-    prev = s;
+    for (const t of teams) prevBy[t] = s;
   }
 }
 const need = {}; // region -> Set(tileKey)

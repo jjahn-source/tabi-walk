@@ -250,9 +250,9 @@ export const DAYS = [
       { id: 'd19-glass', osm: ["ガラスの森"], t: '16:45', end: '18:30', name: 'Hakone Glass Forest', ja: '箱根ガラスの森美術館', kind: 'lights', lat: 35.266256, lng: 139.017723,
         notes: ['Late opening Dec 19 to 19:00, last entry 18:30.', 'Crystal tree lit from 16:00.'],
         go: { mode: 'bus', rides: [r('outletbus', ST.gotemba, ST.sengoku, 35, { depart: '16:00' })] } },
-      { id: 'd19-chaina', osm: ["チャイナハウス", "china house", "chaina house"], t: '19:00', name: 'Dinner: Chaina House, gyoza', ja: 'チャイナハウス', kind: 'food', lat: 35.2600, lng: 139.0228, addr: 'Sengokuhara 164-1',
+      { id: 'd19-chaina', osm: ["ちゃいなハウス", "チャイナハウス", "china house", "chaina house"], t: '19:00', name: 'Dinner: Chaina House, gyoza', ja: 'ちゃいなハウス', kind: 'food', lat: 35.2588, lng: 139.0233, addr: 'Sengokuhara 164-1',
         notes: ['Last order 20:00.', 'Call ahead for 8.'], go: { mode: 'walk' } },
-      { id: 'd19-night', tDerived: true, t: '21:00', name: 'Night at the villa', ja: '別荘', kind: 'stay', lat: STAYS.villa.lat, lng: STAYS.villa.lng, go: { mode: 'taxi', rides: [r('taxi', { name: 'Chaina House', ja: 'チャイナハウス', lat: 35.2600, lng: 139.0228 }, { name: 'Villa', ja: '別荘', lat: STAYS.villa.lat, lng: STAYS.villa.lng }, 8, { derived: true })] } },
+      { id: 'd19-night', tDerived: true, t: '21:00', name: 'Night at the villa', ja: '別荘', kind: 'stay', lat: STAYS.villa.lat, lng: STAYS.villa.lng, go: { mode: 'taxi', rides: [r('taxi', { name: 'Chaina House', ja: 'ちゃいなハウス', lat: 35.2588, lng: 139.0233 }, { name: 'Villa', ja: '別荘', lat: STAYS.villa.lat, lng: STAYS.villa.lng }, 8, { derived: true })] } },
     ],
   },
   {
@@ -473,6 +473,17 @@ export const BOOKINGS = [
 ];
 
 export const FUJI = { lat: 35.3606, lng: 138.7274 };
+
+// Where each morning begins (the stay you woke up in). Dec 15 starts at the airport; Dec 28 starts
+// at Tsukiji after the all-nighter's 6:00 breakfast.
+export function dayStartOf(date) {
+  if (date === '2026-12-15') return { lat: 35.5439, lng: 139.7687, name: 'Haneda' };
+  if (date === '2026-12-28') return { lat: 35.6656, lng: 139.7709, name: 'Tsukiji' };
+  if (date <= '2026-12-19') return STAYS.ninja;
+  if (date <= '2026-12-21') return STAYS.villa;
+  if (date <= '2026-12-26') return STAYS.osaka;
+  return STAYS.shinjuku;
+}
 
 // Every point the game needs a world around: stops, plus every station a ride starts or ends at.
 export function allPoints() {

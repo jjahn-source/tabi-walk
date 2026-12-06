@@ -1,6 +1,6 @@
 import './style.css';
 import * as THREE from 'three';
-import { DAYS, STAYS, LINES, BOOKINGS, ASSUMED, DOC_FLAGS, FUJI } from './data/trip.js';
+import { DAYS, STAYS, LINES, BOOKINGS, ASSUMED, DOC_FLAGS, FUJI, dayStartOf } from './data/trip.js';
 import { regionOf, toLocal, bearing, haversine, REGIONS } from './lib/geo.js';
 import { Sky, Ink, shared } from './engine/look.js';
 import { World } from './engine/world.js';
@@ -407,15 +407,7 @@ function nextLabel() {
   ui.setNext(st.name, `<b>${esc(st.t)}</b> · ${esc(st.ja ?? '')}`);
 }
 
-function dayStart(day) {
-  const d = day.date;
-  if (d === '2026-12-15') return { ...STAYS.ninja, lat: 35.5439, lng: 139.7687 };
-  if (d === '2026-12-28') return { lat: 35.6656, lng: 139.7709 };
-  if (d <= '2026-12-19') return STAYS.ninja;
-  if (d <= '2026-12-21') return STAYS.villa;
-  if (d <= '2026-12-26') return STAYS.osaka;
-  return STAYS.shinjuku;
-}
+function dayStart(day) { return dayStartOf(day.date); }
 
 let busy = false;
 async function playDay(idx, fromStop = 0) {
