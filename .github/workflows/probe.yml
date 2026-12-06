@@ -1,0 +1,26 @@
+name: probe
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/probe.yml']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe data hosts
+        run: |
+          mkdir -p probe
+          {
+            for u in "https://overpass-api.de/api/status" "https://overpass.kumi.systems/api/status" "https://api.plateauview.mlit.go.jp/datacatalog/plateau-datasets" "https://api.plateauview.mlit.go.jp/datacatalog/citygml/13116" "https://www.geospatial.jp/ckan/api/3/action/package_search?q=plateau%20toshima"; do
+              echo "== $u"; curl -s -m 30 -D - -o /tmp/body "$u" | head -20; head -c 3000 /tmp/body; echo
+            done
+          } > probe/hosts.txt 2>&1
+          curl -s -m 60 "https://api.plateauview.mlit.go.jp/datacatalog/plateau-datasets" -o probe/plateau-datasets.json || true
+          ls -la probe
+      - name: Commit
+        run: |
+          git config user.name "tabi-walk bot"; git config user.email "actions@users.noreply.github.com"
+          git add probe; git commit -m "probe results" || exit 0; git push
