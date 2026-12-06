@@ -524,13 +524,21 @@ function walkTo(ptsLocal, dest, stop, how, instant = false, endLabel = null) {
     const finish = () => { ui.setActions([]); clearRoute(); resolve(); };
     if (instant || meters < 14) { finish(); return; }
     route.resolve = finish;
-    ui.setActions([{ label: 'Skip walk ⏩', cls: 'alt', onClick: async () => {
+    const hop = async (mins, note) => {
       route.resolve = null; await ui.fade(true);
-      S.clock += remainingRoute() / 80;
+      S.clock += mins;
       const e = route.end; pos.set(e.x, 0, e.z); await world.ready(e.x, e.z, 8000); pos.y = world.groundAt(e.x, e.z); trail.length = 0;
       crew.forEach((c) => c.position.copy(pos));
       await ui.fade(false); finish();
-    } }]);
+      if (note) ui.toast(note);
+    };
+    const acts = [{ label: 'Skip walk ⏩', cls: 'alt', onClick: () => hop(remainingRoute() / 80) }];
+    // a long road walk (Hakone villa, Pontocho, Okamoto): offer the cab the group would really take
+    if (meters > 1500) {
+      const drive = Math.max(4, Math.round(remainingRoute() / 350) + 3);
+      acts.unshift({ label: `Taxi 🚕 ~${drive} min`, onClick: () => { sfx.coin?.(); hop(drive, `Two cabs for eight. About ${drive} min door to door, fare by meter.`); } });
+    }
+    ui.setActions(acts);
     walkSkip = finish;
   });
 }

@@ -129,6 +129,7 @@ export const DOC_FLAGS = [
   { day: '2026-12-26', text: 'Nozomi 366 reaches Shinagawa at 13:28, but the next row says the Yamanote leaves at 13:25. Plan on about 13:35.' },
   { day: '2026-12-24', text: 'Royal Horse is "2 stops away" from Yodoyabashi; on the Midosuji Line, Umeda is the next stop, then a short walk.' },
   { day: '2026-12-21', text: 'The 18:00 Yakiniku M booking needs to be at the Hozenji Hanare branch, not the main shop.' },
+  { day: '2026-12-19', text: 'Not from the doc: the villa (Sengokuhara 1246) is about 2.5 km from the Sengoku stop, roughly 3.7 km by road. A bag drop between the 12:15 arrival and the 12:59 bus does not fit on foot; plan a taxi or keep bags with you.' },
   { day: '2026-12-29', text: 'Not from the doc: Tabelog lists a Gyukatsu Motomura at Nishi-Shinjuku 7-1-2 as closed. Check the address on the TableCheck booking.' },
 ];
 
