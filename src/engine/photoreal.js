@@ -16,7 +16,7 @@ import { toLatLng } from '../lib/geo.js';
 const D2R = Math.PI / 180;
 // Geoid height (EGM2008, metres): Google's heights are ellipsoidal, the game's DEM is above sea level
 const GEOID = { tokyo: 36.7, hakone: 40.6, osaka: 37.6, kyoto: 37.9, nara: 38.3 };
-const NIGHT = new THREE.Color(0.2, 0.24, 0.42);
+const NIGHT = new THREE.Color(0.36, 0.38, 0.56); // dark enough to read as night, light enough to still see the street
 const DUSK = new THREE.Color(1.0, 0.78, 0.62);
 
 export class Photoreal {

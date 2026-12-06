@@ -319,14 +319,16 @@ function frame(now) {
     if (realOn && !deck) {
       // the real city is one big mesh: cast from the player to where the camera wants to be
       // blocked (a slope, a wall)? swing the camera up before pulling it in
-      let dd = d, lift = 0;
-      for (const up of [0, 0.2, 0.4, 0.6]) {
+      let dd = rig.realDD ?? d, lift = rig.realLift ?? 0;
+      if (elapsed - (rig.realAt ?? 0) > 0.1) for (const up of [0, 0.2, 0.4, 0.6]) { // ~10 checks a second is plenty
+        rig.realAt = elapsed;
         const pt = Math.min(1.4, rig.pitch + up);
         const want = tmpV.set(rig.target.x + Math.sin(rig.yaw) * Math.cos(pt) * d, rig.target.y + Math.sin(pt) * d, rig.target.z + Math.cos(rig.yaw) * Math.cos(pt) * d);
         const h = real.hitDistance(rig.target, want);
         if (h == null) { lift = up; dd = d; break; }
         if (up === 0.6) { lift = up; dd = Math.max(3, h - 1); }
       }
+      rig.realDD = dd; rig.realLift = lift;
       rig.lift = rig.lift == null ? lift : rig.lift + (lift - rig.lift) * Math.min(1, dt * 4);
       rig.camD = rig.camD == null ? dd : rig.camD + (dd - rig.camD) * Math.min(1, dt * (dd < rig.camD ? 14 : 3));
       d = rig.camD;
@@ -403,7 +405,7 @@ function frame(now) {
   }
   // on the real city keep only the game's own touches: shop signs, station exits, vending machines,
   // fairy lights; lifted by the local height difference so they sit on the real street
-  world.root.position.y = pr && realDelta != null ? realDelta : 0;
+  world.root.position.y = route.group.position.y = pr && realDelta != null ? realDelta : 0;
   for (const t of world.tiles.values()) if (t.realMode !== pr) { t.realMode = pr; t.group.userData.real = pr; for (const o of t.group.children) o.visible = !pr || !!o.userData.overlay; }
   { const sc = pr ? 2 : 1; if (player.scale.x !== sc) for (const c of [player, ...crew]) c.scale.setScalar(sc); }
   if (pr) {
