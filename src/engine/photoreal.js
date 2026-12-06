@@ -146,6 +146,12 @@ export class Photoreal {
     this.camera.updateMatrixWorld();
     this.tiles.setResolutionFromRenderer(this.camera, this.renderer);
     this.tiles.update();
+    // if the tileset stops seeing anything at all (seen after long jumps between cities),
+    // re-register the camera and resolution, which rebuilds its view state
+    if (this.anchor && (this.tiles.stats?.used ?? 1) === 0) {
+      this.blind = (this.blind ?? 0) + dt;
+      if (this.blind > 1.5) { this.blind = 0; this.recoveries = (this.recoveries ?? 0) + 1; this.tiles.deleteCamera(this.camera); this.tiles.setCamera(this.camera); this.tiles.setResolutionFromRenderer(this.camera, this.renderer); }
+    } else this.blind = 0;
     if (now - this.lastProbe > 400) {
       this.lastProbe = now;
       const hitY = this.probe(px, pz, groundY);
@@ -177,7 +183,12 @@ export class Photoreal {
       camInGroup: ci && [ci.position.x, ci.position.y, ci.position.z].map((v) => Math.round(v)), sse: ci?.sseDenominator,
       gFin: fin(t.group.matrixWorld), gInvFin: fin(t.group.matrixWorldInverse ?? t.group.matrixWorld), camFin: fin(this.camera.matrixWorld) && fin(this.camera.projectionMatrix),
       near: this.camera.near, far: this.camera.far, cams: t.cameras.length, res: [...t.cameraMap.values()].map((v) => `${v.width}x${v.height}`).join(),
-      plugins: t.plugins.map((p) => p.name ?? p.constructor.name).join(), err: t.errorTarget };
+      plugins: t.plugins.map((p) => p.name ?? p.constructor.name).join(), err: t.errorTarget,
+      bvHit: r && ci ? r.engineData.boundingVolume.intersectsFrustum(ci.frustum) : null,
+      planes: ci?.frustum?.planes?.map((p) => [p.normal.x, p.normal.y, p.normal.z, p.constant].map((v) => +v.toFixed(3)).join(',')),
+      pts: ci?.frustum?.points?.slice(0, 2).map((p) => [p.x, p.y, p.z].map(Math.round).join(',')),
+      obb: r?.engineData?.boundingVolume?.obb && { pts: r.engineData.boundingVolume.obb.points?.slice(0, 2).map((p) => [p.x, p.y, p.z].map(Math.round).join(',')) },
+      sphere: r?.engineData?.boundingVolume?.sphere && [r.engineData.boundingVolume.sphere.radius].map(Math.round), recov: this.recoveries };
   }
 
   attributions() {
