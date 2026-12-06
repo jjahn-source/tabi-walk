@@ -295,7 +295,7 @@ function frame(now) {
   npcs.forEach((n, i) => {
     const u = n.userData;
     if (i >= crowd) { n.visible = false; return; }
-    if (realOn) n.scale.setScalar(u.base * 1.7); else n.scale.setScalar(u.base);
+    if (realOn) n.scale.setScalar(u.base * 2); else n.scale.setScalar(u.base);
     if (!n.visible || n.position.distanceTo(pos) > 120) {
       const a = Math.random() * 6.28, r = 40 + Math.random() * 60;
       const x = pos.x + Math.cos(a) * r, z = pos.z + Math.sin(a) * r;
@@ -318,9 +318,16 @@ function frame(now) {
     let d = rig.dist;
     if (realOn && !deck) {
       // the real city is one big mesh: cast from the player to where the camera wants to be
-      const want = tmpV.set(rig.target.x + Math.sin(rig.yaw) * Math.cos(rig.pitch) * d, rig.target.y + Math.sin(rig.pitch) * d, rig.target.z + Math.cos(rig.yaw) * Math.cos(rig.pitch) * d);
-      const h = real.hitDistance(rig.target, want);
-      const dd = h != null ? Math.max(2.5, h - 1) : d;
+      // blocked (a slope, a wall)? swing the camera up before pulling it in
+      let dd = d, lift = 0;
+      for (const up of [0, 0.2, 0.4, 0.6]) {
+        const pt = Math.min(1.4, rig.pitch + up);
+        const want = tmpV.set(rig.target.x + Math.sin(rig.yaw) * Math.cos(pt) * d, rig.target.y + Math.sin(pt) * d, rig.target.z + Math.cos(rig.yaw) * Math.cos(pt) * d);
+        const h = real.hitDistance(rig.target, want);
+        if (h == null) { lift = up; dd = d; break; }
+        if (up === 0.6) { lift = up; dd = Math.max(3, h - 1); }
+      }
+      rig.lift = rig.lift == null ? lift : rig.lift + (lift - rig.lift) * Math.min(1, dt * 4);
       rig.camD = rig.camD == null ? dd : rig.camD + (dd - rig.camD) * Math.min(1, dt * (dd < rig.camD ? 14 : 3));
       d = rig.camD;
     } else if (!deck && d < 60) {
@@ -331,8 +338,8 @@ function frame(now) {
       d = rig.camD;
     }
     // when squeezed by a wall, swing the camera up so we look down into the street instead
-    const squeeze = deck ? 0 : THREE.MathUtils.clamp(1 - d / rig.dist, 0, 1);
-    const pitch = Math.min(1.3, rig.pitch + squeeze * 0.75);
+    const squeeze = deck || realOn ? 0 : THREE.MathUtils.clamp(1 - d / rig.dist, 0, 1);
+    const pitch = realOn ? Math.min(1.4, rig.pitch + (rig.lift ?? 0)) : Math.min(1.3, rig.pitch + squeeze * 0.75);
     if (squeeze > 0.2) d = Math.max(d, 4 * squeeze);
     camera.position.set(rig.target.x + Math.sin(rig.yaw) * Math.cos(pitch) * d, rig.target.y + Math.sin(pitch) * d, rig.target.z + Math.cos(rig.yaw) * Math.cos(pitch) * d);
     const gy = deck ? deck.y + 1 : world.groundAt(camera.position.x, camera.position.z) + 1 + (realOn && realDelta != null ? realDelta : 0);
@@ -386,10 +393,10 @@ function frame(now) {
     sky.dome.material.depthTest = !pr;
     attrib.style.display = pr ? '' : 'none';
     if (!pr) { scene.fog.near = 250; scene.fog.far = 1500; }
-    else if (!rig.fp && rig.dist < 40) { rig.dist = 26; rig.pitch = 0.68; } // the real city reads best from a little above the street
+    else if (!rig.fp && rig.dist < 40) { rig.dist = 32; rig.pitch = 0.8; } // the real city reads best from a little above the street
     realDelta = null;
   }
-  if (pr && streetCheckAt && performance.now() / 1000 > streetCheckAt && !deck) {
+  if (pr && streetCheckAt && performance.now() / 1000 > streetCheckAt && !deck && real.tiles.visibleTiles.size > 6) {
     streetCheckAt = 0;
     const st = real.findStreet(pos.x, pos.z);
     if (st) { pos.x = st.x; pos.z = st.z; realDelta = null; realGroundAt = 0; trail.length = 0; crew.forEach((c) => c.position.set(st.x, c.position.y, st.z)); rig.target.set(st.x, pos.y + 1.4, st.z); }
@@ -398,7 +405,7 @@ function frame(now) {
   // fairy lights; lifted by the local height difference so they sit on the real street
   world.root.position.y = pr && realDelta != null ? realDelta : 0;
   for (const t of world.tiles.values()) if (t.realMode !== pr) { t.realMode = pr; t.group.userData.real = pr; for (const o of t.group.children) o.visible = !pr || !!o.userData.overlay; }
-  { const sc = pr ? 1.7 : 1; if (player.scale.x !== sc) for (const c of [player, ...crew]) c.scale.setScalar(sc); }
+  { const sc = pr ? 2 : 1; if (player.scale.x !== sc) for (const c of [player, ...crew]) c.scale.setScalar(sc); }
   if (pr) {
     landmarks.fuji.visible = false;
     scene.fog.near = 1800; scene.fog.far = 16000;
@@ -912,7 +919,7 @@ async function view(d, i, o = {}) {
   const L = localOf(st, st.id);
   S.dayIdx = d; S.clock = o.clock != null ? toMin(o.clock) : toMin(st.t);
   await teleport(L.reg, L.x, L.z);
-  if (o.yaw != null) rig.yaw = o.yaw; rig.dist = o.dist ?? 26; rig.pitch = o.pitch ?? 0.68;
+  if (o.yaw != null) rig.yaw = o.yaw; rig.dist = o.dist ?? 32; rig.pitch = o.pitch ?? 0.8;
   return { name: st.name, reg: L.reg };
 }
 window.__tw = { S, world, pos, rig, playDay, jump, input, route, menu, view, get real() { return real && { active: real.active, failed: real.failed, errors: real.errors, tiles: real.tiles.visibleTiles.size, offset: real.offset && Math.round(real.offset), delta: realDelta && +realDelta.toFixed(1), py: +pos.y.toFixed(1), cy: +camera.position.y.toFixed(1), ...real.stats(), dbg: real.debug(), attrib: real.attributions() }; }, mg: (id) => MINIGAMES[id].play(ui, S, { sfx }), get state() { return S; } };

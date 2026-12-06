@@ -36,7 +36,7 @@ export class Photoreal {
     tiles.registerPlugin(new TileCompressionPlugin());
     this.reorient = new ReorientationPlugin({ lat: 35.69 * D2R, lon: 139.7 * D2R, height: 0, recenter: true });
     tiles.registerPlugin(this.reorient);
-    tiles.errorTarget = mobile ? 14 : 9;
+    tiles.errorTarget = mobile ? 10 : 7;
     tiles.lruCache.minBytesSize = (mobile ? 220 : 400) * 1e6;
     tiles.lruCache.maxBytesSize = (mobile ? 330 : 650) * 1e6;
     tiles.setCamera(camera);
@@ -170,7 +170,13 @@ export class Photoreal {
         const exp = this.expectedOffset(reg, this.base);
         // coarse tiles arrive first and can be far off: only trust a measurement near the expected value
         if (Math.abs(want - exp) < 18 && (this.offset == null || Math.abs(want - this.offset) > 1.5)) { this.offset = want; this.version++; }
-        if (Math.abs(want - exp) >= 18) { this.lastProbe = now - 200; return this.tintOnly(night, dusk); }
+        if (Math.abs(want - exp) >= 18) {
+          // standing on a roof, or coarse tiles: the expected height is good to a couple of metres
+          if (this.offset == null) { this.offset = exp; this.version++; }
+          if (this.tiles.visibleTiles.size > 6 && !this.calibrated) { this.calibrated = true; this.everCalibrated = true; this.holder.visible = true; }
+          this.holder.position.y = this.offset;
+          this.lastProbe = now - 200; return this.tintOnly(night, dusk);
+        }
         this.holder.position.y = this.offset;
         if (!this.calibrated) { this.calibrated = true; this.everCalibrated = true; this.holder.visible = true; }
       }
