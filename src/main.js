@@ -14,7 +14,7 @@ import { stampSVG } from './ui/stamps.js';
 import { unlock, sfx, setSound, soundOn, ambience } from './audio.js';
 import { Online } from './game/online.js';
 import { GMAPS_EMBED_KEY } from './config.js';
-import { Photoreal } from './engine/photoreal.js';
+import { Photoreal, CUT } from './engine/photoreal.js';
 const gkey = () => S.gkey || GMAPS_EMBED_KEY;
 import { DOC, docRowsFor } from './data/doc.js';
 const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -326,9 +326,9 @@ function frame(now) {
         const want = tmpV.set(rig.target.x + Math.sin(rig.yaw) * Math.cos(pt) * d, rig.target.y + Math.sin(pt) * d, rig.target.z + Math.cos(rig.yaw) * Math.cos(pt) * d);
         const h = real.hitDistance(rig.target, want);
         if (h == null) { lift = up; dd = d; break; }
-        if (up === 0.9) { lift = up; dd = Math.max(9, h - 1); } // boxed in: look straight down from just above
+        if (up === 0.9) { lift = 0.45; dd = d; } // boxed in: keep the view and cut a tunnel through
       }
-      rig.realDD = dd; rig.realLift = lift;
+      rig.realDD = dd; rig.realLift = lift; rig.realBoxed = lift === 0.45 && dd === d;
       rig.lift = rig.lift == null ? lift : rig.lift + (lift - rig.lift) * Math.min(1, dt * 4);
       rig.camD = rig.camD == null ? dd : rig.camD + (dd - rig.camD) * Math.min(1, dt * (dd < rig.camD ? 14 : 3));
       d = rig.camD;
@@ -409,6 +409,8 @@ function frame(now) {
   for (const t of world.tiles.values()) if (t.realMode !== pr) { t.realMode = pr; t.group.userData.real = pr; for (const o of t.group.children) o.visible = !pr || !!o.userData.overlay; }
   { const sc = pr ? 2 : 1; if (player.scale.x !== sc) for (const c of [player, ...crew]) c.scale.setScalar(sc); }
   if (pr) {
+    CUT.player.value.set(pos.x, pos.y + 1.5, pos.z); CUT.cam.value.copy(camera.position);
+    CUT.on.value += ((rig.realBoxed && !rig.fp ? 1 : 0) - CUT.on.value) * Math.min(1, dt * 6);
     landmarks.fuji.visible = false;
     scene.fog.near = 1800; scene.fog.far = 16000;
     if (elapsed - attribAt > 1.5) { attribAt = elapsed; attrib.innerHTML = `<b>Google</b> ${esc(real.attributions())}`; }

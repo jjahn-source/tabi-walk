@@ -19,8 +19,21 @@ const GEOID = { tokyo: 36.7, hakone: 40.6, osaka: 37.6, kyoto: 37.9, nara: 38.3 
 const NIGHT = new THREE.Color(0.36, 0.38, 0.56); // dark enough to read as night, light enough to still see the street
 const DUSK = new THREE.Color(1.0, 0.78, 0.62);
 // Aerial photos of dense streets sit in deep shade: open up the shadows a little and warm them
+// and when the crew is boxed in (an arcade roof, a narrow lane), cut a thin see-through tunnel
+// from the camera to them instead of jamming the camera into their hats
+export const CUT = { player: { value: new THREE.Vector3() }, cam: { value: new THREE.Vector3() }, on: { value: 0 } };
 const LIFT = (sh) => {
-  sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  sh.uniforms.twP = CUT.player; sh.uniforms.twC = CUT.cam; sh.uniforms.twOn = CUT.on;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTwW;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTwW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTwW; uniform vec3 twP, twC; uniform float twOn;')
+    .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    if (twOn > 0.01) {
+      vec3 ab = twC - twP; float t = clamp(dot(vTwW - twP, ab) / dot(ab, ab), 0.0, 1.0);
+      float r = mix(1.6, 4.5, t) * twOn;
+      if (t > 0.02 && vTwW.y > twP.y - 0.5 && distance(vTwW, twP + ab * t) < r) discard;
+    }`)
+    .replace('#include <map_fragment>', `#include <map_fragment>
     diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(0.82)) * vec3(1.0, 0.99, 0.95);`);
 };
 
