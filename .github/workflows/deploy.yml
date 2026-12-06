@@ -1,0 +1,38 @@
+name: Deploy site
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ['Build world data']
+    types: [completed]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Bring in the world data
+        run: |
+          if git ls-remote --exit-code origin world-data >/dev/null; then
+            git fetch --depth 1 origin world-data
+            mkdir -p public/world
+            git --work-tree=public/world checkout origin/world-data -- .
+            rm -f public/world/build.log
+          else
+            echo "No world data yet; the game will use its sample town."
+          fi
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build
+      - run: touch dist/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: d
+        uses: actions/deploy-pages@v4
