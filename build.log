@@ -1,0 +1,141 @@
+plan tokyo: 183 tiles
+plan hakone: 76 tiles
+plan osaka: 107 tiles
+plan kyoto: 43 tiles
+plan nara: 20 tiles
+::notice::OpenStreetMap source: Geofabrik extracts via osmium
+
+==== tokyo
+osm tokyo#0: 452 elements
+osm tokyo#1: 82 elements
+osm tokyo#2: 207 elements
+osm tokyo#3: 21 elements
+osm tokyo#4: 1266 elements
+osm tokyo#5: 392 elements
+osm tokyo#6: 1061 elements
+osm tokyo#7: 6075 elements
+osm tokyo#8: 5022 elements
+osm tokyo#9: 3584 elements
+osm tokyo#10: 2919 elements
+osm tokyo#11: 2028 elements
+osm tokyo#12: 1022 elements
+osm tokyo#13: 2364 elements
+osm tokyo#14: 2515 elements
+osm tokyo#15: 1757 elements
+osm tokyo#16: 4211 elements
+osm tokyo#17: 1337 elements
+osm tokyo#18: 5166 elements
+osm tokyo#19: 2708 elements
+osm tokyo#20: 5290 elements
+osm tokyo#21: 8575 elements
+osm tokyo#22: 2773 elements
+osm tokyo#23: 2074 elements
+osm tokyo#24: 2427 elements
+osm tokyo#25: 2939 elements
+osm tokyo#26: 237 elements
+osm tokyo#27: 888 elements
+osm tokyo#28: 345 elements
+osm tokyo#29: 1164 elements
+osm tokyo#30: 13554 elements
+osm tokyo#31: 1759 elements
+WARN tokyo: 6/183 tiles without elevation
+plateau 千代田区 lod2 notex: 215 tiles
+plateau 中央区 lod2 notex: 84 tiles
+plateau 港区 lod2 notex: 75 tiles
+plateau 新宿区 lod2 notex: 155 tiles
+plateau 文京区 lod2 notex: 11 tiles
+plateau 台東区 lod2 notex: 198 tiles
+plateau 墨田区 lod2 notex: 8 tiles
+plateau 江東区 lod2 notex: 15 tiles
+plateau 品川区 lod2 notex: 5 tiles
+plateau 目黒区 lod2 notex: 4 tiles
+plateau 大田区 lod2 notex: 7 tiles
+plateau 世田谷区 lod2 notex: 70 tiles
+plateau 渋谷区 lod2 notex: 226 tiles
+plateau 中野区 lod2 notex: 17 tiles
+plateau 杉並区 lod2 notex: 3 tiles
+plateau 豊島区 lod2 notex: 213 tiles
+plateau 北区 lod2 notex: 1 tiles
+plateau 板橋区 lod2 notex: 2 tiles
+plateau 練馬区 lod2 notex: 2 tiles
+::notice::tokyo: 183 tiles, 68546 PLATEAU buildings, 0 OSM buildings, 25425 named places, 744 station exits, 48.5 MB
+
+==== hakone
+osm hakone#0: 31 elements
+osm hakone#1: 452 elements
+osm hakone#2: 318 elements
+osm hakone#3: 224 elements
+osm hakone#4: 117 elements
+osm hakone#5: 86 elements
+osm hakone#6: 127 elements
+osm hakone#7: 744 elements
+osm hakone#8: 208 elements
+osm hakone#9: 225 elements
+osm hakone#10: 108 elements
+osm hakone#11: 447 elements
+osm hakone#12: 890 elements
+WARN hakone: 6/76 tiles without elevation
+plateau 箱根町 lod2: 45 tiles
+plateau 御殿場市 lod1: 10 tiles
+::notice::hakone: 76 tiles, 3873 PLATEAU buildings, 1620 OSM buildings, 895 named places, 0 station exits, 2.7 MB
+
+==== osaka
+osm osaka#0: 10786 elements
+osm osaka#1: 1796 elements
+osm osaka#2: 6000 elements
+osm osaka#3: 20662 elements
+osm osaka#4: 3642 elements
+osm osaka#5: 6551 elements
+osm osaka#6: 367 elements
+osm osaka#7: 1661 elements
+osm osaka#8: 1992 elements
+osm osaka#9: 328 elements
+osm osaka#10: 1531 elements
+osm osaka#11: 50 elements
+osm osaka#12: 670 elements
+osm osaka#13: 1329 elements
+plateau 大阪市都島区 lod2 notex: 10 tiles
+plateau 大阪市福島区 lod2: 9 tiles
+plateau 大阪市此花区 lod2 notex: 25 tiles
+plateau 大阪市西区 lod2: 7 tiles
+plateau 大阪市港区 lod1: 8 tiles
+plateau 大阪市天王寺区 lod1: 9 tiles
+plateau 大阪市浪速区 lod2: 9 tiles
+plateau 大阪市東淀川区 lod2 notex: 3 tiles
+plateau 大阪市東成区 lod2 notex: 3 tiles
+plateau 大阪市城東区 lod2 notex: 8 tiles
+plateau 大阪市阿倍野区 lod1: 8 tiles
+plateau 大阪市西成区 lod1: 9 tiles
+plateau 大阪市淀川区 lod2 notex: 18 tiles
+plateau 大阪市北区 lod2 notex: 33 tiles
+plateau 大阪市中央区 lod2 notex: 53 tiles
+::notice::osaka: 107 tiles, 32364 PLATEAU buildings, 0 OSM buildings, 17185 named places, 578 station exits, 12.9 MB
+
+==== kyoto
+osm kyoto#0: 246 elements
+osm kyoto#1: 492 elements
+osm kyoto#2: 395 elements
+osm kyoto#3: 1099 elements
+osm kyoto#4: 1854 elements
+osm kyoto#5: 1001 elements
+osm kyoto#6: 5423 elements
+osm kyoto#7: 6767 elements
+plateau 京都市左京区 lod2 notex: 4 tiles
+plateau 京都市中京区 lod2 notex: 9 tiles
+plateau 京都市東山区 lod2 notex: 40 tiles
+plateau 京都市下京区 lod2 notex: 14 tiles
+plateau 京都市南区 lod2 notex: 2 tiles
+plateau 京都市伏見区 lod2 notex: 9 tiles
+plateau 京都市山科区 lod1: 3 tiles
+::notice::kyoto: 43 tiles, 19558 PLATEAU buildings, 0 OSM buildings, 5252 named places, 64 station exits, 7.8 MB
+
+==== nara
+osm nara#0: 1625 elements
+osm nara#1: 1442 elements
+osm nara#2: 2688 elements
+osm nara#3: 7826 elements
+::notice::nara: 20 tiles, 0 PLATEAU buildings, 6621 OSM buildings, 1772 named places, 7 station exits, 2.3 MB
+::notice::done: 120 routed walks, 38 stops matched to named places, 2 warnings
+::warning::tokyo: 6/183 tiles without elevation
+::warning::hakone: 6/76 tiles without elevation
+done
