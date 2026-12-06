@@ -915,5 +915,5 @@ async function view(d, i, o = {}) {
   if (o.yaw != null) rig.yaw = o.yaw; rig.dist = o.dist ?? 26; rig.pitch = o.pitch ?? 0.68;
   return { name: st.name, reg: L.reg };
 }
-window.__tw = { S, world, pos, rig, playDay, jump, input, route, menu, view, get real() { return real && { active: real.active, failed: real.failed, errors: real.errors, tiles: real.tiles.visibleTiles.size, offset: real.offset && Math.round(real.offset), delta: realDelta && +realDelta.toFixed(1), py: +pos.y.toFixed(1), cy: +camera.position.y.toFixed(1), ...real.stats(), attrib: real.attributions() }; }, mg: (id) => MINIGAMES[id].play(ui, S, { sfx }), get state() { return S; } };
+window.__tw = { S, world, pos, rig, playDay, jump, input, route, menu, view, get real() { return real && { active: real.active, failed: real.failed, errors: real.errors, tiles: real.tiles.visibleTiles.size, offset: real.offset && Math.round(real.offset), delta: realDelta && +realDelta.toFixed(1), py: +pos.y.toFixed(1), cy: +camera.position.y.toFixed(1), ...real.stats(), dbg: real.debug(), attrib: real.attributions() }; }, mg: (id) => MINIGAMES[id].play(ui, S, { sfx }), get state() { return S; } };
 void haversine; void bearing; void FUJI; void REGIONS; void setKimono; void ICON; void walkSkip; void jumpToken; void fmtTime;

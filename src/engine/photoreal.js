@@ -170,6 +170,16 @@ export class Photoreal {
     return { down: st.downloading, parse: st.parsing, vis: st.visible, act: st.active, used: st.used, inF: st.inFrustum, refused: st.refused, tfail: st.failed, broke: this.failed, y: Math.round(this.holder.position.y), cal: this.calibrated, gx: Math.round(e.x / 1000), gy: Math.round(e.y / 1000), gz: Math.round(e.z / 1000), cache: Math.round((this.tiles.lruCache.cachedBytes ?? 0) / 1e6), last: this.lastError };
   }
 
+  debug() {
+    const t = this.tiles, r = t.root, ci = t.cameraInfo?.[0];
+    const fin = (m) => m.elements.every(Number.isFinite);
+    return { frame: t.frameCount, rootInF: r?.traversal?.inFrustum, rootUsed: r?.traversal?.used, rootErr: r?.traversal?.error, kids: r?.children?.length,
+      camInGroup: ci && [ci.position.x, ci.position.y, ci.position.z].map((v) => Math.round(v)), sse: ci?.sseDenominator,
+      gFin: fin(t.group.matrixWorld), gInvFin: fin(t.group.matrixWorldInverse ?? t.group.matrixWorld), camFin: fin(this.camera.matrixWorld) && fin(this.camera.projectionMatrix),
+      near: this.camera.near, far: this.camera.far, cams: t.cameras.length, res: [...t.cameraMap.values()].map((v) => `${v.width}x${v.height}`).join(),
+      plugins: t.plugins.map((p) => p.name ?? p.constructor.name).join(), err: t.errorTarget };
+  }
+
   attributions() {
     const out = []; this.tiles.getAttributions(out);
     return out.filter((a) => a.type === 'string').map((a) => a.value).join(' ');
