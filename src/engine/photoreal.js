@@ -18,6 +18,11 @@ const D2R = Math.PI / 180;
 const GEOID = { tokyo: 36.7, hakone: 40.6, osaka: 37.6, kyoto: 37.9, nara: 38.3 };
 const NIGHT = new THREE.Color(0.36, 0.38, 0.56); // dark enough to read as night, light enough to still see the street
 const DUSK = new THREE.Color(1.0, 0.78, 0.62);
+// Aerial photos of dense streets sit in deep shade: open up the shadows a little and warm them
+const LIFT = (sh) => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(0.82)) * vec3(1.0, 0.99, 0.95);`);
+};
 
 export class Photoreal {
   constructor(scene, renderer, camera, key, { mobile = false } = {}) {
@@ -47,6 +52,7 @@ export class Photoreal {
         if (!o.isMesh) return;
         const old = o.material;
         const m = new THREE.MeshBasicMaterial({ map: old.map ?? null, color: this.tint, fog: true });
+        m.onBeforeCompile = LIFT; m.customProgramCacheKey = () => 'tw-lift';
         if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
         o.material = m; old.dispose?.();
         this.mats.push(m);
@@ -186,7 +192,7 @@ export class Photoreal {
 
   tintOnly(night, dusk) {
     // a little lift: aerial photos are shot from above and streets come out dark
-    this.tint.setRGB(1.16, 1.13, 1.08).lerp(DUSK, dusk * 0.45).lerp(NIGHT, night);
+    this.tint.setRGB(1.06, 1.04, 1.0).lerp(DUSK, dusk * 0.45).lerp(NIGHT, night);
     for (const m of this.mats) m.color.copy(this.tint);
   }
 

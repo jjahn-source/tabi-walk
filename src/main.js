@@ -320,13 +320,13 @@ function frame(now) {
       // the real city is one big mesh: cast from the player to where the camera wants to be
       // blocked (a slope, a wall)? swing the camera up before pulling it in
       let dd = rig.realDD ?? d, lift = rig.realLift ?? 0;
-      if (elapsed - (rig.realAt ?? 0) > 0.1) for (const up of [0, 0.2, 0.4, 0.6]) { // ~10 checks a second is plenty
+      if (elapsed - (rig.realAt ?? 0) > 0.1) for (const up of [0, 0.2, 0.4, 0.6, 0.9]) { // ~10 checks a second is plenty
         rig.realAt = elapsed;
         const pt = Math.min(1.4, rig.pitch + up);
         const want = tmpV.set(rig.target.x + Math.sin(rig.yaw) * Math.cos(pt) * d, rig.target.y + Math.sin(pt) * d, rig.target.z + Math.cos(rig.yaw) * Math.cos(pt) * d);
         const h = real.hitDistance(rig.target, want);
         if (h == null) { lift = up; dd = d; break; }
-        if (up === 0.6) { lift = up; dd = Math.max(3, h - 1); }
+        if (up === 0.9) { lift = up; dd = Math.max(9, h - 1); } // boxed in: look straight down from just above
       }
       rig.realDD = dd; rig.realLift = lift;
       rig.lift = rig.lift == null ? lift : rig.lift + (lift - rig.lift) * Math.min(1, dt * 4);
