@@ -38,7 +38,13 @@ const PG = {
   lamp: new THREE.SphereGeometry(0.28, 8, 6).translate(0, 5.25, 0),
   vend: new THREE.BoxGeometry(1.0, 1.85, 0.75).translate(0, 0.93, 0),
   vendFace: new THREE.PlaneGeometry(0.82, 1.1).translate(0, 1.15, 0.38),
+  sigBox: new THREE.BoxGeometry(1.5, 0.45, 0.35).translate(0.7, 5.0, 0),
+  sigLight: new THREE.SphereGeometry(0.14, 8, 6).translate(0.2, 5.0, 0.2),
 };
+mats.sigBox = toon(0x3a3a44);
+mats.sigGreen = new THREE.MeshBasicMaterial({ color: 0x29e0b0 });
+mats.sigYellow = new THREE.MeshBasicMaterial({ color: 0xffc400 });
+mats.sigRed = new THREE.MeshBasicMaterial({ color: 0xff3030 });
 
 export class World {
   constructor(scene) {
@@ -266,6 +272,30 @@ function buildTile(data, bin, i, j, regionBase, reg) {
     if (V) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); group.add(new THREE.Mesh(g, mats.stripe)); }
   }
 
+  // ---- zebra crossings (OSM crossing nodes, striped across the nearest road)
+  if (data.cross?.length) {
+    const pos = [], idx = []; let V = 0;
+    const segs = [];
+    for (const r of [...ribbons.road, ...ribbons.roadMajor]) { const p = r.p; for (let q = 0; q + 3 < p.length; q += 2) segs.push([p[q], p[q + 1], p[q + 2], p[q + 3], r.w || 5, r.b]); }
+    for (const [cx, cn] of data.cross) {
+      let best = null, bd = 14;
+      for (const sg of segs) {
+        const [x1, n1, x2, n2] = sg; const dx = x2 - x1, dn = n2 - n1, L2 = dx * dx + dn * dn; if (L2 < 0.01) continue;
+        const t = Math.max(0, Math.min(1, ((cx - x1) * dx + (cn - n1) * dn) / L2)); const d = Math.hypot(x1 + dx * t - cx, n1 + dn * t - cn);
+        if (d < bd) { bd = d; best = { sg, px: x1 + dx * t, pn: n1 + dn * t }; }
+      }
+      if (!best || best.sg[5]) continue;
+      const [x1, n1, x2, n2, w] = best.sg; const L = Math.hypot(x2 - x1, n2 - n1); const ux = (x2 - x1) / L, un = (n2 - n1) / L; const vx = -un, vn = ux;
+      const half = w / 2 - 0.3;
+      for (let k = -3; k <= 3; k++) {
+        const ox2 = best.px + ux * k * 0.95, on2 = best.pn + un * k * 0.95; const y = ground(ox2, on2) + 0.14;
+        const a = [ox2 - vx * half - ux * 0.25, on2 - vn * half - un * 0.25], b = [ox2 + vx * half - ux * 0.25, on2 + vn * half - un * 0.25], c = [ox2 + vx * half + ux * 0.25, on2 + vn * half + un * 0.25], d = [ox2 - vx * half + ux * 0.25, on2 - vn * half + un * 0.25];
+        pos.push(a[0], y, -a[1], b[0], y, -b[1], c[0], y, -c[1], d[0], y, -d[1]); idx.push(V, V + 1, V + 2, V, V + 2, V + 3); V += 4;
+      }
+    }
+    if (V) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); group.add(new THREE.Mesh(g, mats.stripe)); }
+  }
+
   // ---- rail
   {
     const pos = [], idx = []; let V = 0; const pil = [];
@@ -379,6 +409,20 @@ function buildTile(data, bin, i, j, regionBase, reg) {
       tr.setMatrixAt(q, M); cr.setMatrixAt(q, M); cr2.setMatrixAt(q, M);
     });
     group.add(tr, cr, cr2);
+    // December: fairy lights in some street trees, on after dark
+    const pts = [], cols = [];
+    const palettes = [[1, 0.85, 0.45], [0.55, 0.75, 1], [1, 1, 1]];
+    trees.forEach(([x, n], q) => {
+      if (seedR() > 0.35) return;
+      const pal = palettes[q % 3]; const y0 = ground(x, n);
+      for (let k = 0; k < 40; k++) { const a = seedR() * 6.28, r = 1.2 + seedR() * 0.7, h = 2.4 + seedR() * 2.6; pts.push(x + Math.cos(a) * r, y0 + h, -n + Math.sin(a) * r); cols.push(...pal); }
+    });
+    if (pts.length) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+      const fl = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.28, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      fl.userData.ownMat = true; group.add(fl);
+      anim.push(() => { fl.visible = shared.night.value > 0.35; });
+    }
   }
   // street lamps: mapped, plus along roads every ~35 m
   const lamps = [...(data.lamps ?? [])];
@@ -416,6 +460,15 @@ function buildTile(data, bin, i, j, regionBase, reg) {
     const faceIm = new THREE.InstancedMesh(PG.vendFace, mats.vendGlow, vend.length);
     vend.forEach(([x, n, rot = 0], q) => { Q.setFromAxisAngle(P.set(0, 1, 0), rot); M.compose(P.set(x, ground(x, n), -n), Q, S.set(1, 1, 1)); bodyIm.setMatrixAt(q, M); faceIm.setMatrixAt(q, M); bodyIm.setColorAt(q, new THREE.Color([0xf2f2f2, 0xe8323c, 0x2f6fd0, 0x3fb34f][q % 4])); });
     group.add(bodyIm, faceIm);
+  }
+  // traffic signals
+  if (data.sig?.length) {
+    const L = data.sig.slice(0, 80);
+    const po = new THREE.InstancedMesh(PG.pole, mats.pole, L.length), bx = new THREE.InstancedMesh(PG.sigBox, mats.sigBox, L.length), li = new THREE.InstancedMesh(PG.sigLight, mats.sigGreen, L.length);
+    L.forEach(([x, n], q) => { M.makeTranslation(x + 3, ground(x + 3, n), -n); po.setMatrixAt(q, M); bx.setMatrixAt(q, M); li.setMatrixAt(q, M); });
+    group.add(po, bx, li);
+    let tt = Math.random() * 20;
+    anim.push((dt) => { tt += dt; const green = tt % 24 < 14; li.material = green ? mats.sigGreen : (tt % 24 < 17 ? mats.sigYellow : mats.sigRed); });
   }
   // station exits
   for (const e of data.ent ?? []) group.add(stationExit(e, ground));

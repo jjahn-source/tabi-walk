@@ -12,6 +12,9 @@ import { load, save, reset } from './game/state.js';
 import { MINIGAMES } from './game/minigames.js';
 import { stampSVG } from './ui/stamps.js';
 import { unlock, sfx, setSound, soundOn, ambience } from './audio.js';
+import { Online } from './game/online.js';
+import { DOC, docRowsFor } from './data/doc.js';
+const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 
 // ------------------------------------------------------------------ boot UI
 const bootBar = document.querySelector('.boot-bar i'), bootMsg = document.querySelector('.boot-msg');
@@ -33,6 +36,7 @@ const ui = new UI(document.getElementById('ui'));
 let S = load();
 const transit = new Transit(renderer, ui, S);
 const landmarks = new Landmarks(scene);
+const online = new Online(scene);
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
@@ -43,8 +47,13 @@ function resize() {
 window.addEventListener('resize', resize); resize();
 
 // ------------------------------------------------------------------ the crew
-const player = makeChibi(CREW_LOOKS[0], { bag: true }); scene.add(player);
-const crew = CREW_LOOKS.slice(1).map((l) => { const c = makeChibi(l, { bag: Math.random() > 0.5 }); scene.add(c); return c; });
+let player = makeChibi(CREW_LOOKS[S.look ?? 0], { bag: true }); scene.add(player);
+function setLook(i) { S.look = i; const p = makeChibi(CREW_LOOKS[i], { bag: true }); p.position.copy(player.position); scene.remove(player); player = p; scene.add(p); if (S.kimono) setKimono(player, S.kimono); buildCrew(); save(S); }
+let crew = [];
+function buildCrew() {
+  crew.forEach((c) => scene.remove(c));
+  crew = CREW_LOOKS.filter((_, i) => i !== (S.look ?? 0)).map((l, k) => { const c = makeChibi(l, { bag: k % 2 === 0 }); c.position.copy(pos); scene.add(c); return c; });
+}
 const trail = []; // breadcrumbs for followers
 let crewVisible = 7;
 
@@ -56,6 +65,7 @@ const rig = { yaw: Math.PI * 0.85, pitch: 0.62, dist: 14, fp: false, target: new
 const input = { x: 0, y: 0, run: false, keys: new Set(), auto: false };
 const pos = new THREE.Vector3(); // player position (world)
 let heading = 0;
+buildCrew();
 
 window.addEventListener('keydown', (e) => { if (e.target.closest?.('input,textarea')) return; input.keys.add(e.key.toLowerCase()); if (e.key === 'Shift') input.run = true; });
 window.addEventListener('keyup', (e) => { input.keys.delete(e.key.toLowerCase()); if (e.key === 'Shift') input.run = false; });
@@ -99,6 +109,9 @@ const beacon = new THREE.Group();
   const body = new THREE.Mesh(new THREE.SphereGeometry(1.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0xe8323c })); body.scale.y = 1.25; lantern.add(body);
   for (const y of [-1.85, 1.85]) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.35, 12), new THREE.MeshBasicMaterial({ color: 0x15121a })); cap.position.y = y; lantern.add(cap); }
   lantern.position.y = 9; beacon.add(lantern); beacon.userData.lantern = lantern;
+  const sc = document.createElement('canvas'); sc.width = 512; sc.height = 160;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, side: THREE.DoubleSide, depthTest: false }));
+  sign.position.y = 14; sign.renderOrder = 10; beacon.add(sign); beacon.userData.sign = { mesh: sign, canvas: sc };
   scene.add(beacon); beacon.visible = false;
 }
 function setRoute(pts, end, label) {
@@ -116,6 +129,12 @@ function setRoute(pts, end, label) {
   im.count = spots.length; im.userData.spots = spots; im.frustumCulled = false;
   route.group.add(im); route.dots = im;
   beacon.visible = !!end; if (end) beacon.position.set(end.x, world.groundAt(end.x, end.z), end.z);
+  const { canvas: c, mesh } = beacon.userData.sign; const x = c.getContext('2d');
+  x.clearRect(0, 0, 512, 160); x.fillStyle = '#e8323c'; x.strokeStyle = '#15121a'; x.lineWidth = 10;
+  x.beginPath(); x.roundRect(8, 8, 496, 144, 28); x.fill(); x.stroke();
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 58px "Zen Maru Gothic", "Hiragino Sans", sans-serif';
+  x.fillText((route.signText ?? label ?? '').slice(0, 12), 256, 82, 470);
+  mesh.material.map.needsUpdate = true;
 }
 function clearRoute() { route.group.clear(); route.pts = null; route.end = null; beacon.visible = false; route.dots = null; ui.setCompass(null); }
 const Mtmp = new THREE.Matrix4();
@@ -256,6 +275,7 @@ function frame(now) {
   world.animate(dt, camera.position);
   landmarks.animate(dt, elapsed);
   landmarks.placeFuji(camera.position, current.reg);
+  online.update(dt, current.reg, S.dayIdx);
   sky.set(S.clock / 60, dayOf());
   sky.follow(camera.position);
   // billboards face the camera (y axis only)
@@ -266,14 +286,14 @@ function frame(now) {
   // route + beacon + compass
   if (route.pts) {
     updateRoute(elapsed);
-    beacon.userData.lantern.rotation.y += dt; beacon.userData.lantern.position.y = 9 + Math.sin(elapsed * 2) * 0.6;
+    beacon.userData.lantern.rotation.y += dt; beacon.userData.sign.mesh.lookAt(camera.position.x, beacon.position.y + 14, camera.position.z); beacon.userData.lantern.position.y = 9 + Math.sin(elapsed * 2) * 0.6;
     const dEnd = Math.hypot(route.end.x - pos.x, route.end.z - pos.z);
     const sp = route.dots?.userData.spots; const ahead = sp?.[Math.min(sp.length - 1, (route.nextIdx ?? 0) + 6)];
     const tx = (ahead?.[0] ?? route.end.x) - pos.x, tz = (ahead?.[1] ?? route.end.z) - pos.z;
     const camYaw = Math.atan2(camera.position.x - pos.x, camera.position.z - pos.z);
     const deg = ((Math.atan2(tx, tz) - camYaw + Math.PI) * 180) / Math.PI;
     const remain = dEnd < 1 ? 0 : remainingRoute();
-    ui.setCompass(-deg, `${route.label} · ${remain < 1000 ? `${Math.round(remain)} m` : `${(remain / 1000).toFixed(1)} km`} · ${Math.max(1, Math.round(remain / 80))} min`);
+    ui.setCompass(-deg, `${remain < 1000 ? `${Math.round(remain)} m` : `${(remain / 1000).toFixed(1)} km`} · ${Math.max(1, Math.round(remain / 80))} min · ${route.label}`);
     if (dEnd < 16 && route.resolve) { const r = route.resolve; route.resolve = null; input.auto = false; r(); }
   }
   // labels
@@ -289,10 +309,14 @@ function remainingRoute() {
 
 // ------------------------------------------------------------------ labels over the world
 let labelEls = [];
+let myEmote = null;
+const getMe = () => ({ x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2), h: +heading.toFixed(2), reg: current.reg, day: S.dayIdx, name: S.names[0], look: S.look ?? 0, emote: myEmote?.e ?? null, et: myEmote?.t ?? 0 });
 function updateLabels() {
   const box = ui.h?.querySelector('.names'); if (!box) return;
   const items = [];
   if (route.end && route.endLabel) items.push({ p: new THREE.Vector3(route.end.x, world.groundAt(route.end.x, route.end.z) + 14, route.end.z), html: route.endLabel, cls: 'stopflag' });
+  for (const l of online.labels()) items.push({ p: l.pos.clone().setY(l.pos.y + 2.4), html: `${l.emote ? `<b style="font-size:16px">${esc(l.emote)}</b> ` : ''}${esc(l.name || 'Friend')}`, cls: 'nametag' });
+  if (myEmote && Date.now() - myEmote.t < 4000) items.push({ p: pos.clone().setY(pos.y + 2.4), html: `<b style="font-size:16px">${esc(myEmote.e)}</b>`, cls: 'nametag' });
   while (labelEls.length < items.length) labelEls.push(ui.el('<div></div>', box));
   labelEls.forEach((e, i) => {
     const it = items[i]; if (!it) { e.style.display = 'none'; return; }
@@ -300,7 +324,8 @@ function updateLabels() {
     if (v.z > 1 || v.z < -1) { e.style.display = 'none'; return; }
     e.style.display = ''; e.className = it.cls;
     if (e._html !== it.html) { e.innerHTML = it.html; e._html = it.html; }
-    const x = THREE.MathUtils.clamp((v.x * 0.5 + 0.5) * innerWidth, 60, innerWidth - 60), y = THREE.MathUtils.clamp((-v.y * 0.5 + 0.5) * innerHeight, 150, innerHeight - 160);
+    const hw = (e.offsetWidth || 120) / 2 + 8;
+    const x = THREE.MathUtils.clamp((v.x * 0.5 + 0.5) * innerWidth, hw, innerWidth - hw), y = THREE.MathUtils.clamp((-v.y * 0.5 + 0.5) * innerHeight, 190, innerHeight - 160);
     e.style.left = `${x}px`; e.style.top = `${y}px`;
   });
 }
@@ -430,6 +455,7 @@ async function goTo(stop, prev) {
 function walkTo(ptsLocal, dest, stop, how, instant = false, endLabel = null) {
   return new Promise((resolve) => {
     const pts = ptsLocal.map((p) => ({ x: p.x, z: p.z }));
+    route.signText = endLabel ? (how.includes('exit') || how.includes('station') || how.includes('Bus') ? '🚉 ' + how.replace(/ station$/, '') : how) : (stop.ja ?? stop.name).split(' ')[0];
     setRoute(pts, { x: pts[pts.length - 1].x, z: pts[pts.length - 1].z }, how);
     route.endLabel = endLabel ?? `<small>${esc(stop.t)}</small>${esc(stop.name)}`;
     const meters = route.metres;
@@ -484,6 +510,12 @@ async function arrive(stop) {
   }
 }
 
+function docBlock(stop) {
+  const rows = docRowsFor(stop, dayOf().date, dayOf().stops);
+  const paras = stop.who === 'john' ? (DOC[dayOf().date]?.sections[0]?.paras ?? []).filter((p) => p.includes('John')) : [];
+  if (!rows.length && !paras.length) return '';
+  return `<h3>From the doc</h3><ul class="notes">${paras.map((p) => `<li>${md(p)}</li>`).join('')}${rows.map((r) => `<li><b>${md(r.t)}</b> · ${md(r.plan)}${r.notes ? `<br><span class="small">${md(r.notes)}</span>` : ''}</li>`).join('')}</ul>`;
+}
 function stopSheet(stop, onClose) {
   const rides = stop.go?.rides ?? [];
   const mapsQ = encodeURIComponent(`${stop.lat},${stop.lng}`);
@@ -497,6 +529,7 @@ function stopSheet(stop, onClose) {
       ${stop.phone ? `<li>Phone: <a href="tel:${esc(stop.phone.replace(/-/g, ''))}">${esc(stop.phone)}</a></li>` : ''}
       ${stop.cost ? `<li>Cost: ${esc(yen(stop.cost.yen))}${stop.cost.each === false ? ' for the group' : ' each'} (${esc(stop.cost.label)})</li>` : ''}
     </ul>
+    ${docBlock(stop)}
     ${rides.length ? `<h3>Getting there</h3><div class="ride-strip">${rides.map((r) => { const L = LINES[r.line] ?? {}; return `<div class="ride"><i style="background:${esc(L.color ?? '#888')}"></i><div><div class="ln">${esc(L.name ?? r.line)}${r.train ? ` · ${esc(r.train)}` : ''}</div><div class="st">${esc(r.from?.name ?? '')} → ${esc(r.to?.name ?? '')}${r.depart ? ` · dep ${esc(r.depart)}` : ''}${r.derived ? ' · route guessed' : ''}</div></div><span class="mn">${r.minutes ? esc(r.minutes) + ' min' : ''}</span></div>`; }).join('')}</div>${stop.go?.fare ? `<p class="small">Fare ≈ ${esc(yen(stop.go.fare.yen))} (estimate)</p>` : ''}` : ''}
     <div class="links">
       <a class="link-btn red" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${mapsQ}" target="_blank" rel="noopener">Look around for real (Street View)</a>
@@ -531,9 +564,18 @@ function menu() {
   const html = `<h2>Trip menu</h2><div class="ja">旅のしおり</div>
     <h3>Days · tap to jump in</h3>
     <div class="days">${DAYS.map((d, i) => { const st = d.stops; const got = st.filter((s) => S.stamps[s.id]).length; return `<button class="day-row ${i === cur ? 'cur' : ''}" data-day="${i}"><span class="dd">${Number(d.date.slice(8))}<small>${esc(d.dow.toUpperCase())}</small></span><span><span class="tt">${esc(d.title)}</span><br><span class="st">${esc(d.city)} · ${st.length} stops</span></span><span class="stamps-mini">${got}/${st.length}</span></button>`; }).join('')}</div>
+    ${liveBlock()}
+    <h3>Play together ${online.status === 'online' ? `<span class="tag green">${online.count + 1} here</span>` : online.status === 'connecting' ? '<span class="tag gold">connecting…</span>' : online.status === 'failed' ? '<span class="tag red">could not connect</span>' : ''}</h3>
+    <p class="small">Everyone who joins the same trip code walks together in each other's game. Peer-to-peer, no account. Beta.</p>
+    <div class="links" style="margin-top:6px;align-items:center">
+      <input data-room value="${esc(S.room ?? 'dec2026')}" aria-label="Trip code" maxlength="24" style="font:inherit;font-size:16px;padding:9px 12px;border-radius:12px;border:3px solid #15121a;width:9.5em">
+      ${online.status === 'online' ? '<button class="link-btn" data-online="leave">Leave</button>' : '<button class="link-btn red" data-online="join">Join</button>'}
+    </div>
+    ${online.status === 'online' ? `<div class="links">${['👋', '📍 Over here!', '🍜 Hungry', '🍻 Kanpai', '🏃 Wait up'].map((e) => `<button class="link-btn" data-emote="${esc(e)}">${esc(e)}</button>`).join('')}</div>` : ''}
     <h3>Today's stops</h3>
     <div class="stop-list">${stopsOf().map((s, i) => `<button class="stop-row ${S.stamps[s.id] ? 'done' : ''}" data-stop="${i}"><span class="tm">${esc(s.t)}</span><span class="nm">${esc(s.name)}</span></button>`).join('')}</div>
     <div class="links">
+      <button class="link-btn" data-x="doc">Today in the doc</button>
       <button class="link-btn" data-x="stamps">Stamp book</button>
       <button class="link-btn" data-x="bookings">Bookings</button>
       <button class="link-btn" data-x="confirm">To confirm</button>
@@ -545,7 +587,11 @@ function menu() {
   const s = ui.sheet(html);
   s.querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => { sfx.ok(); ui.closeSheet(); jump(+b.dataset.day, 0); }));
   s.querySelectorAll('[data-stop]').forEach((b) => b.addEventListener('click', () => { sfx.ok(); ui.closeSheet(); jump(S.dayIdx, +b.dataset.stop); }));
-  s.querySelectorAll('[data-x]').forEach((b) => b.addEventListener('click', () => { sfx.tap(); ({ stamps: stampBook, bookings, confirm: confirmList, money, settings, about, title })[b.dataset.x](); }));
+  s.querySelectorAll('[data-x]').forEach((b) => b.addEventListener('click', () => { sfx.tap(); ({ doc: docDay, stamps: stampBook, bookings, confirm: confirmList, money, settings, about, title })[b.dataset.x](); }));
+  s.querySelector('[data-online=join]')?.addEventListener('click', async () => { unlock(); const code = s.querySelector('[data-room]').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '') || 'dec2026'; S.room = code; saveSoon(); const p = online.join(code, getMe); menu(); await p; menu(); });
+  s.querySelector('[data-online=leave]')?.addEventListener('click', () => { online.leave(); menu(); });
+  s.querySelectorAll('[data-emote]').forEach((b) => b.addEventListener('click', () => { myEmote = { e: b.dataset.emote, t: Date.now() }; sfx.ok(); ui.closeSheet(); }));
+  s.querySelectorAll('[data-live]').forEach((b) => b.addEventListener('click', () => { const [d, i] = b.dataset.live.split(':').map(Number); ui.closeSheet(); jump(d, i); }));
 }
 let jumpToken = 0;
 function jump(day, stop) {
@@ -555,6 +601,31 @@ function jump(day, stop) {
   if (route.resolve) { route.resolve = null; }
   busy = false;
   playDay(day, stop);
+}
+// During the real trip: what's happening now (Japan time), with real directions.
+function liveBlock() {
+  const now = new Date();
+  const jst = new Date(now.getTime() + (now.getTimezoneOffset() + 540) * 60000);
+  const ymd = `${jst.getFullYear()}-${String(jst.getMonth() + 1).padStart(2, '0')}-${String(jst.getDate()).padStart(2, '0')}`;
+  const di = DAYS.findIndex((d) => d.date === ymd);
+  if (di < 0) {
+    const first = new Date('2026-12-15T15:05:00+09:00');
+    const days = Math.ceil((first - now) / 86400000);
+    return days > 0 ? `<h3>Countdown</h3><p class="small">${days} day${days === 1 ? '' : 's'} until wheels down at Haneda.</p>` : '';
+  }
+  const mins = jst.getHours() * 60 + jst.getMinutes();
+  const st = DAYS[di].stops;
+  let ni = st.findIndex((x) => toMin(x.t) + (x.nextDay ? 1440 : 0) >= mins);
+  if (ni < 0) ni = st.length - 1;
+  const nx = st[ni];
+  const q = encodeURIComponent(`${nx.lat},${nx.lng}`);
+  return `<h3>Right now in Japan · ${String(jst.getHours()).padStart(2, '0')}:${String(jst.getMinutes()).padStart(2, '0')}</h3>
+    <ul class="notes"><li><b>Next: ${esc(nx.t)} ${esc(nx.name)}</b><br><span class="small">${esc((nx.notes ?? [])[0] ?? '')}</span>
+    <div class="links"><a class="link-btn red" href="https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=transit" target="_blank" rel="noopener">Directions now</a><button class="link-btn" data-live="${di}:${ni}">Preview in game</button></div></li></ul>`;
+}
+function docDay() {
+  const d = DOC[dayOf().date];
+  ui.sheet(`<h2>${esc(dayOf().title)}</h2><div class="ja">Straight from the trip doc</div>${(d?.sections ?? []).map((sec) => `<h3>${esc(sec.title)}</h3>${sec.paras.map((p) => `<p>${md(p)}</p>`).join('')}<ul class="notes">${sec.rows.map((r) => `<li><b>${md(r.t)}</b> · ${md(r.plan)}${r.notes ? `<br><span class="small">${md(r.notes)}</span>` : ''}</li>`).join('')}</ul>`).join('')}`);
 }
 function stampBook() {
   const all = DAYS.flatMap((d) => d.stops.map((s) => ({ s, d })));
@@ -591,6 +662,8 @@ function settings() {
       <button class="link-btn" data-s="far">${world.radius > 700 ? 'View distance: far' : 'View distance: normal'}</button>
       <button class="link-btn red" data-s="reset">Reset progress</button>
     </div>
+    <h3>Your look</h3>
+    <div class="links">${CREW_LOOKS.map((l, i) => `<button class="link-btn" data-look="${i}" aria-label="Look ${i + 1}" style="background:#${l.coat.toString(16).padStart(6, '0')};color:${[0, 1, 4, 5].includes(i) ? '#fff' : '#15121a'}">${(S.look ?? 0) === i ? '✓' : i + 1}</button>`).join('')}</div>
     <h3>Crew names</h3>
     <div style="display:grid;gap:8px">${S.names.map((n, i) => `<input data-n="${i}" value="${esc(n)}" aria-label="Name ${i + 1}" style="font:inherit;font-size:16px;padding:10px;border-radius:12px;border:2px solid #15121a" maxlength="14">`).join('')}</div>`);
   s.querySelector('[data-s=sound]').addEventListener('click', () => { setSound(!soundOn()); settings(); });
@@ -598,6 +671,7 @@ function settings() {
   s.querySelector('[data-s=sharp]').addEventListener('click', () => { pixelRatio = pixelRatio > 1.3 ? 1 : Math.min(window.devicePixelRatio || 1, 2); resize(); settings(); });
   s.querySelector('[data-s=far]').addEventListener('click', () => { world.radius = world.radius > 700 ? 620 : 950; settings(); });
   s.querySelector('[data-s=reset]').addEventListener('click', () => { if (s.querySelector('[data-s=reset]').dataset.sure) { S = reset(); transit.state = S; location.reload(); } else { s.querySelector('[data-s=reset]').dataset.sure = 1; s.querySelector('[data-s=reset]').textContent = 'Tap again to reset'; } });
+  s.querySelectorAll('[data-look]').forEach((b) => b.addEventListener('click', () => { setLook(+b.dataset.look); settings(); }));
   s.querySelectorAll('[data-n]').forEach((inp) => inp.addEventListener('change', () => { S.names[+inp.dataset.n] = inp.value.slice(0, 14); saveSoon(); }));
 }
 function about() {
@@ -661,5 +735,5 @@ const hudHandlers = {
 })();
 
 // debug hooks for testing
-window.__tw = { S, world, pos, rig, playDay, jump, input, route, get state() { return S; } };
+window.__tw = { S, world, pos, rig, playDay, jump, input, route, menu, get state() { return S; } };
 void haversine; void bearing; void FUJI; void REGIONS; void setKimono; void ICON; void walkSkip; void jumpToken; void fmtTime;

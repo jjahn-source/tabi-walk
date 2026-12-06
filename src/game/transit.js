@@ -230,7 +230,11 @@ function interiorScene(ride, view, opts = {}) {
     k.scene.add(box(12, 2.6, 0.2, inner, 0, 1.3, 1.6));
     winMesh.position.set(0, 1.55, -1.48); k.scene.add(winMesh);
     if (shinkansen || roman || bus) {
-      for (let i = -5; i <= 5; i += 1.1) { k.scene.add(box(0.5, 0.9, 0.55, toon(shinkansen ? 0x2f4a8a : roman ? 0xe9531e : 0x3a5fa0), i, 0.55, -0.6)); k.scene.add(box(0.12, 0.7, 0.55, toon(0x2a2530), i - 0.24, 1.1, -0.6)); }
+      // forward-facing seats: only the backs of the row ahead and behind frame the window
+      const seatCol = toon(shinkansen ? 0x2f4a8a : roman ? 0xe9531e : 0x3a5fa0);
+      for (const x of [-3.4, 3.4]) { k.scene.add(box(0.25, 1.25, 1.1, seatCol, x, 0.85, -0.85)); k.scene.add(box(0.28, 0.18, 1.0, toon(0xf6efe1), x, 1.5, -0.85)); }
+      k.scene.add(box(9, 0.35, 0.9, seatCol, 0, 0.4, -0.95));
+      if (shinkansen || roman) { const tray = box(0.9, 0.05, 0.5, toon(0x9aa0aa), 0, 0.95, -0.6); k.scene.add(tray); }
     } else if (!ropeway && !cable) {
       k.scene.add(box(10, 0.45, 0.7, toon(col), 0, 0.55, -1.1)); // long bench in line colour
       for (let i = -4.5; i <= 4.5; i += 0.9) { const s = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.02, 6, 12), toon(0xffffff)); s.position.set(i, 2.0, 0.2); k.scene.add(s); }
@@ -420,12 +424,13 @@ export class Transit {
   async ride(ride, startClock) {
     const L = lineInfo(ride.line);
     const kind = L.kind;
-    const view = kind === 'subway' || kind === 'monorail' && false ? 'tunnel'
+    const view = L.view ?? (kind === 'subway' ? 'tunnel'
       : kind === 'shinkansen' ? 'fuji' : kind === 'romancecar' ? 'country' : kind === 'bus' || kind === 'cable' ? 'mountain'
-      : kind === 'ropeway' ? 'valley' : kind === 'boat' ? 'lake' : kind === 'flight' ? 'city' : kind === 'tram' ? 'city' : 'city';
+      : kind === 'ropeway' ? 'valley' : kind === 'boat' ? 'lake' : 'city');
     const total = kind === 'flight' ? 9 : Math.min(20, Math.max(5, (ride.minutes ?? 10) * 0.45));
     let fujiState = { visible: false, pos: 0.5, shot: false };
     const opts = { fujiVisible: () => fujiState.visible, fujiPos: () => fujiState.pos, torii: kind === 'boat', fuji: true };
+    if (view === 'fuji' && !ride.fuji) opts.fujiVisible = () => false;
     const k = interiorScene(ride, view, opts); this.show(k);
     rumbleStart(kind === 'shinkansen' ? 'shinkansen' : kind === 'boat' ? 'boat' : kind === 'ropeway' || kind === 'cable' ? 'ropeway' : RAIL.has(kind) ? 'train' : 'bus');
     if (kind === 'boat') sfx.ship();

@@ -27,14 +27,14 @@ export function buildingMaterial() {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uNight = shared.night;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float seed;\nvarying vec3 vWPos;\nvarying vec3 vWNorm;\nvarying float vSeed;')
+      .replace('#include <common>', '#include <common>\nattribute float seed;\nvarying vec3 vWPos;\nvarying vec3 vWNorm;\nflat varying float vSeed;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWNorm = normalize(mat3(modelMatrix) * objectNormal);\nvSeed = seed;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uNight;
 varying vec3 vWPos;
 varying vec3 vWNorm;
-varying float vSeed;
+flat varying float vSeed;
 float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 {
@@ -45,14 +45,15 @@ float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return
   // window grid on walls: floors every 3.4 m, bays every 2.8 m along the wall
   float along = abs(n.x) > abs(n.z) ? vWPos.z : vWPos.x;
   float fl = vWPos.y / 3.4;
-  float bay = along / 2.8 + vSeed * 7.0;
+  float bay = along / 2.8 + floor(vSeed * 7.0 * 64.0) / 64.0;
   vec2 cell = vec2(floor(bay), floor(fl));
   vec2 f = vec2(fract(bay), fract(fl));
   float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.3, f.y) * step(f.y, 0.82);
   float groundFloor = step(1.0, vWPos.y - 0.0) ; // keep the street level plain-ish
   float tall = step(0.5, fract(vSeed * 13.1));
   win *= vert * groundFloor;
-  float lit = step(0.42, h21(cell + vSeed * 31.0));
+  float sd = floor(vSeed * 997.0 + 0.5);
+  float lit = step(0.42, h21(mod(cell, 512.0) + sd));
   vec3 day = mix(diffuseColor.rgb, vec3(0.42, 0.55, 0.72), 0.55);
   vec3 warm = mix(vec3(1.0, 0.78, 0.42), vec3(0.75, 0.9, 1.0), step(0.8, h21(cell.yx + 3.1)));
   diffuseColor.rgb = mix(diffuseColor.rgb, day, win * (1.0 - uNight) * 0.9);
@@ -195,7 +196,7 @@ export class Ink {
           float e = smoothstep(0.035, 0.09, lap) * (1.0 - smoothstep(350.0, 900.0, d));
           // a touch of saturation and warmth
           float l = dot(c, vec3(0.299, 0.587, 0.114));
-          c = mix(vec3(l), c, 1.12);
+          c = mix(vec3(l), c, 1.2);
           c = mix(c, ink, e * 0.85 * strength);
           gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
@@ -222,11 +223,11 @@ export class Ink {
 
 // ---------------------------------------------------------------- palette helpers
 export const PALETTE = {
-  walls: [0xf6efe1, 0xf2e3c9, 0xe9d8c4, 0xdfe7ec, 0xf3d9cf, 0xe6e0f0, 0xd9eadf, 0xefe7d2, 0xcfd6e0, 0xf7f3ec, 0xe8c9a8, 0xbfc7d1],
+  walls: [0xfbf1dc, 0xf6dfc0, 0xf0cfb4, 0xd6e8f2, 0xf7d3c8, 0xe3dcf4, 0xd2ecd8, 0xf4e8c6, 0xc9d7ea, 0xfaf6ee, 0xeec29a, 0xb9c8dc, 0xf2b8a8, 0xa8d8c8],
   tall: [0xd4dde8, 0xc9d3df, 0xe3e9ef, 0xb7c3d3, 0xdde2e6, 0xa9b8cc],
   kyoto: [0x8a6a4f, 0x6f5440, 0xe9dcc4, 0x9c7b5c, 0xf0e6d2, 0x5c4a3a],
   hakone: [0xd8c7a8, 0xbca58a, 0xe8dfcf, 0x9d8a70, 0xc9d1c4],
-  road: 0x8c8aa0, roadMajor: 0x77758c, walkway: 0xd8d0c2, crossing: 0xf4f1ea, ground: 0xc9c1b0, grass: 0x8fd16a, forest: 0x5fae5a, water: 0x58b7e8, temple: 0xe3d3b0, rail: 0x7e6f66, platform: 0xd6d0c4, parking: 0xa9a6b5,
+  road: 0x8a8ca6, roadMajor: 0x74768f, walkway: 0xe6dcc8, crossing: 0xf4f1ea, ground: 0xd3c8b2, grass: 0x8fd16a, forest: 0x5fae5a, water: 0x58b7e8, temple: 0xe3d3b0, rail: 0x7e6f66, platform: 0xd6d0c4, parking: 0xa9a6b5,
 };
 export function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
 export function rand(seed) { let s = Math.floor(seed * 2 ** 31) || 1; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
