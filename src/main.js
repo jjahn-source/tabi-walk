@@ -176,6 +176,9 @@ async function teleport(reg, x, z, face) {
   pos.set(x, 0, z);
   bootStep(95);
   await world.ready(x, z, 12000);
+  if (world.blocked(x, z)) { // landed inside a building footprint: step out to the nearest open ground
+    outer: for (let r = 2; r < 60; r += 2) for (let a = 0; a < 16; a++) { const nx = x + Math.cos(a * 0.3927) * r, nz = z + Math.sin(a * 0.3927) * r; if (!world.blocked(nx, nz)) { x = nx; z = nz; pos.set(x, 0, z); break outer; } }
+  }
   pos.y = world.groundAt(x, z);
   if (face != null) heading = face;
   trail.length = 0;
@@ -282,11 +285,16 @@ function frame(now) {
     let d = rig.dist;
     if (!deck && d < 60) {
       const sx = Math.sin(rig.yaw), sz = Math.cos(rig.yaw), hor = Math.cos(rig.pitch);
-      for (let s = 1.2; s < d * hor; s += 0.8) { if (world.blocked(rig.target.x + sx * s, rig.target.z + sz * s)) { d = Math.max(2.5, (s - 0.8) / hor); break; } }
+      let free = false; // ignore walls we're already standing in (pins inside shops)
+      for (let s = 0.8; s < d * hor; s += 0.8) { const b = world.blocked(rig.target.x + sx * s, rig.target.z + sz * s); if (!b) free = true; else if (free) { d = Math.max(1.6, (s - 0.9) / hor); break; } }
       rig.camD = rig.camD == null ? d : rig.camD + (d - rig.camD) * Math.min(1, dt * (d < rig.camD ? 14 : 3));
       d = rig.camD;
     }
-    camera.position.set(rig.target.x + Math.sin(rig.yaw) * Math.cos(rig.pitch) * d, rig.target.y + Math.sin(rig.pitch) * d, rig.target.z + Math.cos(rig.yaw) * Math.cos(rig.pitch) * d);
+    // when squeezed by a wall, swing the camera up so we look down into the street instead
+    const squeeze = deck ? 0 : THREE.MathUtils.clamp(1 - d / rig.dist, 0, 1);
+    const pitch = Math.min(1.3, rig.pitch + squeeze * 0.75);
+    if (squeeze > 0.2) d = Math.max(d, 4 * squeeze);
+    camera.position.set(rig.target.x + Math.sin(rig.yaw) * Math.cos(pitch) * d, rig.target.y + Math.sin(pitch) * d, rig.target.z + Math.cos(rig.yaw) * Math.cos(pitch) * d);
     const gy = deck ? deck.y + 1 : world.groundAt(camera.position.x, camera.position.z) + 1;
     if (camera.position.y < gy) camera.position.y = gy;
     camera.lookAt(rig.target);
@@ -322,6 +330,7 @@ function frame(now) {
   updateLabels();
   // HUD
   ui.setClock(`${dayOf().dow.toUpperCase()} 12/${dayOf().date.slice(8)}`, S.clock);
+  shared.player.value.copy(pos); shared.cut.value = deck || rig.dist > 60 ? 0 : 1;
   ink.mat.uniforms.tilt.value = THREE.MathUtils.clamp((rig.dist - 60) / 120, 0, 1) * (rig.fp ? 0 : 1);
   ink.render(scene, camera);
 }

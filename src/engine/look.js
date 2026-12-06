@@ -13,6 +13,8 @@ export const shared = {
   night: { value: 0 },       // 0 day .. 1 night (windows, lamps, neon)
   time: { value: 0 },        // seconds, for shimmer
   sunDir: { value: new THREE.Vector3(0.3, 0.8, 0.4) },
+  player: { value: new THREE.Vector3() },
+  cut: { value: 1 },
 };
 
 export function toon(color = 0xffffff, opts = {}) {
@@ -26,17 +28,27 @@ export function buildingMaterial() {
   const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
   m.defines = { FLAT_SHADED: '' }; // faceted normals from screen derivatives; vertices stay shared
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uNight = shared.night;
+    sh.uniforms.uNight = shared.night; sh.uniforms.uPlayer = shared.player; sh.uniforms.uCut = shared.cut;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float seed;\nvarying vec3 vWPos;\nvarying vec3 vWNorm;\nflat varying float vSeed;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWNorm = normalize(mat3(modelMatrix) * objectNormal);\nvSeed = seed;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform float uNight;
+uniform float uNight, uCut;
+uniform vec3 uPlayer;
 varying vec3 vWPos;
 varying vec3 vWNorm;
 flat varying float vSeed;
 float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if (uCut > 0.5) {
+  // cutaway: never let a building hide the player
+  vec3 cp = cameraPosition, pp = uPlayer + vec3(0.0, 1.0, 0.0);
+  vec3 seg = pp - cp; float t = clamp(dot(vWPos - cp, seg) / dot(seg, seg), 0.0, 1.0);
+  float dl = length(vWPos - (cp + seg * t));
+  if (dl < 2.2 && t > 0.02 && t < 0.97) discard;
+  if (length(vWPos.xz - uPlayer.xz) < 6.0 && vWPos.y > uPlayer.y + 2.6) discard;
+}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 {
   vec3 n = normalize(cross(dFdx(vWPos), dFdy(vWPos)));

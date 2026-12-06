@@ -487,22 +487,24 @@ function rasterTri(grid, pos, q, ox, on) {
   const ax = (pos[q * 3] - ox) / CELL, an = (-pos[q * 3 + 2] - on) / CELL;
   const bx = (pos[q * 3 + 3] - ox) / CELL, bn = (-pos[q * 3 + 5] - on) / CELL;
   const cx = (pos[q * 3 + 6] - ox) / CELL, cn = (-pos[q * 3 + 8] - on) / CELL;
-  const minx = Math.max(0, Math.floor(Math.min(ax, bx, cx))), maxx = Math.min(CN - 1, Math.ceil(Math.max(ax, bx, cx)));
-  const minn = Math.max(0, Math.floor(Math.min(an, bn, cn))), maxn = Math.min(CN - 1, Math.ceil(Math.max(an, bn, cn)));
-  if (maxx - minx > 120 || maxn - minn > 120) return; // ignore giant slivers
+  const minx = Math.max(0, Math.floor(Math.min(ax, bx, cx))), maxx = Math.min(CN - 1, Math.floor(Math.max(ax, bx, cx)));
+  const minn = Math.max(0, Math.floor(Math.min(an, bn, cn))), maxn = Math.min(CN - 1, Math.floor(Math.max(an, bn, cn)));
+  if (maxx < minx || maxn < minn || maxx - minx > 150 || maxn - minn > 150) return;
   const area = (bx - ax) * (cn - an) - (cx - ax) * (bn - an);
-  if (Math.abs(area) < 0.02) { // wall seen edge-on: mark the line
-    const steps = Math.ceil(Math.hypot(bx - ax, bn - an) + Math.hypot(cx - ax, cn - an)) + 1;
-    for (let s = 0; s <= steps; s++) {
-      const t = s / steps; const x = Math.floor(ax + (Math.max(bx, cx) === bx ? bx - ax : cx - ax) * t), n = Math.floor(an + (Math.max(bx, cx) === bx ? bn - an : cn - an) * t);
-      if (x >= 0 && x < CN && n >= 0 && n < CN) grid[n * CN + x] = 1;
-    }
+  if (Math.abs(area) < 0.05) { // a wall seen from above: mark its longest edge
+    const e = [[ax, an, bx, bn], [bx, bn, cx, cn], [cx, cn, ax, an]].sort((p, r) => Math.hypot(r[2] - r[0], r[3] - r[1]) - Math.hypot(p[2] - p[0], p[3] - p[1]))[0];
+    const L = Math.hypot(e[2] - e[0], e[3] - e[1]); if (L < 0.3) return;
+    for (let t = 0; t <= 1; t += 0.5 / L) { const x = Math.floor(e[0] + (e[2] - e[0]) * t), n = Math.floor(e[1] + (e[3] - e[1]) * t); if (x >= 0 && x < CN && n >= 0 && n < CN) grid[n * CN + x] = 1; }
     return;
   }
+  const sg = Math.sign(area);
+  const l0 = Math.hypot(bx - ax, bn - an), l1 = Math.hypot(cx - bx, cn - bn), l2 = Math.hypot(ax - cx, an - cn);
   for (let n = minn; n <= maxn; n++) for (let x = minx; x <= maxx; x++) {
     const px = x + 0.5, pn = n + 0.5;
-    const w0 = (bx - ax) * (pn - an) - (bn - an) * (px - ax), w1 = (cx - bx) * (pn - bn) - (cn - bn) * (px - bx), w2 = (ax - cx) * (pn - cn) - (an - cn) * (px - cx);
-    if ((w0 >= -0.5 && w1 >= -0.5 && w2 >= -0.5) || (w0 <= 0.5 && w1 <= 0.5 && w2 <= 0.5)) grid[n * CN + x] = 1;
+    const d0 = (sg * ((bx - ax) * (pn - an) - (bn - an) * (px - ax))) / l0;
+    const d1 = (sg * ((cx - bx) * (pn - bn) - (cn - bn) * (px - bx))) / l1;
+    const d2 = (sg * ((ax - cx) * (pn - cn) - (an - cn) * (px - cx))) / l2;
+    if (d0 >= -0.35 && d1 >= -0.35 && d2 >= -0.35) grid[n * CN + x] = 1;
   }
 }
 function isBlocked(grid, x, n, ox, on) {
