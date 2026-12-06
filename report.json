@@ -1,0 +1,1005 @@
+{
+ "url": "https://jjahn-source.github.io/tabi-walk/",
+ "at": "2026-12-06T21:24:48.421Z",
+ "shots": [
+  {
+   "label": "title",
+   "info": null,
+   "real": {
+    "active": true,
+    "failed": false,
+    "errors": 0,
+    "tiles": 43,
+    "offset": -62,
+    "delta": 27.5,
+    "py": 17.4,
+    "cy": 48.7,
+    "down": 26,
+    "parse": 120,
+    "vis": 43,
+    "act": 121,
+    "used": 476,
+    "inF": 261,
+    "refused": 0,
+    "tfail": 0,
+    "broke": false,
+    "y": -62,
+    "cal": true,
+    "gx": 0,
+    "gy": -6371,
+    "gz": -17,
+    "cache": 221,
+    "dbg": {
+     "frame": 596,
+     "rootInF": true,
+     "rootUsed": true,
+     "rootErr": null,
+     "kids": 4,
+     "camInGroup": [
+      -3955399,
+      3354418,
+      3700332
+     ],
+     "sse": 0.0011170966750037473,
+     "gFin": true,
+     "gInvFin": true,
+     "camFin": true,
+     "near": 0.5,
+     "far": 40000,
+     "cams": 1,
+     "res": "430x932",
+     "plugins": "TILES_COMPRESSION_PLUGIN,GOOGLE_CLOUD_AUTH_PLUGIN,m1,g1",
+     "err": 10,
+     "bvHit": true,
+     "planes": [
+      "0.77,0.636,0.046,743323.711",
+      "-0.43,-0.891,0.147,745842.21",
+      "0.074,0.007,0.997,-3420398.251",
+      "0.599,-0.511,-0.616,6364803.076",
+      "-0.729,0.546,-0.413,-3148320.161",
+      "0.729,-0.546,0.413,3188319.661"
+     ],
+     "pts": [
+      "-3938313,3331135,3736274",
+      "-3926458,3346222,3735276"
+     ],
+     "obb": {
+      "pts": [
+       "-7645212,-7645212,-7645212",
+       "-7645212,-7645212,7645212"
+      ]
+     },
+     "sphere": null
+    },
+    "attrib": "Google"
+   },
+   "trace": "25/359/31 17/356/42 21/372/53 9/341/55 1/59/27 12/0/19 0/0/21 3/4/33 0/4/18 1/73/36 9/274/58 15/285/58 1/303/72 6/268/80 0/231/90 0/297/81 19/294/68 0/289/70 19/288/72 4/290/72 23/270/75 23/321/75 25/312/70 0/81/85 11/238/89 0/298/75 0/27/28 0/7/19 0/0/21 0/0/20 0/0/16",
+   "secs": 70
+  },
+  {
+   "label": "ikebukuro-horumon",
+   "info": {
+    "name": "Dinner: Tokiwatei, horumon yakiniku",
+    "reg": "tokyo"
+   },
+   "real": {
+    "active": true,
+    "failed": false,
+    "errors": 0,
+    "tiles": 5,
+    "offset": -62,
+    "delta": 0,
+    "py": 7.8,
+    "cy": 39.5,
+    "down": 0,
+    "parse": 0,
+    "vis": 5,
+    "act": 74,
+    "used": 131,
+    "inF": 37,
+    "refused": 0,
+    "tfail": 0,
+    "broke": false,
+    "y": -62,
+    "cal": true,
+    "gx": 1,
+    "gy": -6371,
+    "gz": -25,
+    "cache": 222,
+    "dbg": {
+     "frame": 857,
+     "rootInF": true,
+     "rootUsed": true,
+     "rootErr": null,
+     "kids": 4,
+     "camInGroup": [
+      -3953870,
+      3352080,
+      3704042
+     ],
+     "sse": 0.0011170966750037473,
+     "gFin": true,
+     "gInvFin": true,
+     "camFin": true,
+     "near": 0.5,
+     "far": 40000,
+     "cams": 1,
+     "res": "430x932",
+     "plugins": "TILES_COMPRESSION_PLUGIN,GOOGLE_CLOUD_AUTH_PLUGIN,m1,g1",
+     "err": 10,
+     "bvHit": true,
+     "planes": [
+      "-0.045,0.492,-0.87,1393456.424",
+      "0.43,-0.632,0.645,1431258.771",
+      "0.835,0.534,0.134,1015445.894",
+      "-0.075,-0.812,-0.579,4569630.243",
+      "-0.823,0.301,0.482,-6007745.437",
+      "0.823,-0.301,-0.482,6047744.937"
+     ],
+     "pts": [
+      "-3907926,3350273,3700624",
+      "-3912620,3361379,3685664"
+     ],
+     "obb": {
+      "pts": [
+       "-7645212,-7645212,-7645212",
+       "-7645212,-7645212,7645212"
+      ]
+     },
+     "sphere": null
+    },
+    "attrib": "Google"
+   },
+   "trace": "0/0/6 0/0/6 0/0/8",
+   "secs": 9
+  },
+  {
+   "label": "shibuya-sky",
+   "info": {
+    "name": "Shibuya Sky entry, 8 people (booked)",
+    "reg": "tokyo"
+   },
+   "real": {
+    "active": true,
+    "failed": false,
+    "errors": 0,
+    "tiles": 11,
+    "offset": -62,
+    "delta": 0,
+    "py": -10.6,
+    "cy": 20.6,
+    "down": 0,
+    "parse": 0,
+    "vis": 11,
+    "act": 77,
+    "used": 134,
+    "inF": 47,
+    "refused": 0,
+    "tfail": 0,
+    "broke": false,
+    "y": -62,
+    "cal": true,
+    "gx": 0,
+    "gy": -6371,
+    "gz": -17,
+    "cache": 220,
+    "dbg": {
+     "frame": 1176,
+     "rootInF": true,
+     "rootUsed": true,
+     "rootErr": null,
+     "kids": 4,
+     "camInGroup": [
+      -3957079,
+      3355541,
+      3697488
+     ],
+     "sse": 0.0011170966750037473,
+     "gFin": true,
+     "gInvFin": true,
+     "camFin": true,
+     "near": 0.5,
+     "far": 40000,
+     "cams": 1,
+     "res": "430x932",
+     "plugins": "TILES_COMPRESSION_PLUGIN,GOOGLE_CLOUD_AUTH_PLUGIN,m1,g1",
+     "err": 10,
+     "bvHit": true,
+     "planes": [
+      "-0.545,-0.807,-0.225,1384202.983",
+      "0.744,0.647,-0.166,1385739.485",
+      "-0.35,0.346,-0.871,673541.104",
+      "0.743,-0.662,0.097,4803237.443",
+      "-0.425,0.343,0.838,-5890476.444",
+      "0.425,-0.343,-0.838,5930475.944"
+     ],
+     "pts": [
+      "-3946522,3360848,3652920",
+      "-3959261,3346476,3652333"
+     ],
+     "obb": {
+      "pts": [
+       "-7645212,-7645212,-7645212",
+       "-7645212,-7645212,7645212"
+      ]
+     },
+     "sphere": null
+    },
+    "attrib": "Google"
+   },
+   "trace": "0/0/21 6/0/13 0/0/12 0/0/17 0/0/10",
+   "secs": 12
+  },
+  {
+   "label": "sensoji",
+   "info": {
+    "name": "Senso-ji + Hagoita-ichi market",
+    "reg": "tokyo"
+   },
+   "real": {
+    "active": true,
+    "failed": false,
+    "errors": 0,
+    "tiles": 14,
+    "offset": -61,
+    "delta": 0.1,
+    "py": -21.6,
+    "cy": 2.7,
+    "down": 0,
+    "parse": 0,
+    "vis": 14,
+    "act": 91,
+    "used": 166,
+    "inF": 56,
+    "refused": 0,
+    "tfail": 0,
+    "broke": false,
+    "y": -61,
+    "cal": true,
+    "gx": 9,
+    "gy": -6371,
+    "gz": -23,
+    "cache": 221,
+    "dbg": {
+     "frame": 1541,
+     "rootInF": true,
+     "rootUsed": true,
+     "rootErr": null,
+     "kids": 4,
+     "camInGroup": [
+      -3959777,
+      3346723,
+      3702523
+     ],
+     "sse": 0.0011170966750037473,
+     "gFin": true,
+     "gInvFin": true,
+     "camFin": true,
+     "near": 0.5,
+     "far": 40000,
+     "cams": 1,
+     "res": "430x932",
+     "plugins": "TILES_COMPRESSION_PLUGIN,GOOGLE_CLOUD_AUTH_PLUGIN,m1,g1",
+     "err": 10,
+     "bvHit": true,
+     "planes": [
+      "0.586,-0.407,0.701,1087236.178",
+      "-0.549,-0.039,-0.835,1048910.784",
+      "-0.68,-0.645,0.348,-1822321.849",
+      "0.754,-0.236,-0.613,6045948.871",
+      "-0.079,0.954,0.288,-4533513.488",
+      "0.079,-0.954,-0.288,4573512.988"
+     ],
+     "pts": [
+      "-3979035,3305564,3694715",
+      "-3967825,3301925,3709891"
+     ],
+     "obb": {
+      "pts": [
+       "-7645212,-7645212,-7645212",
+       "-7645212,-7645212,7645212"
+      ]
+     },
+     "sphere": null
+    },
+    "attrib": "Google"
+   },
+   "trace": "0/0/9 2/4/10 0/0/10 0/0/10 0/0/12",
+   "secs": 12
+  },
+  {
+   "label": "akihabara",
+   "info": {
+    "name": "Akihabara: arcades, retro games, lunch",
+    "reg": "tokyo"
+   },
+   "real": {
+    "active": true,
+    "failed": false,
+    "errors": 0,
+    "tiles": 6,
+    "offset": -65,
+    "delta": 0,
+    "py": -21.4,
+    "cy": 9.8,
+    "down": 0,
+    "parse": 0,
+    "vis": 6,
+    "act": 99,
+    "used": 169,
+    "inF": 43,
+    "refused": 0,
+    "tfail": 0,
+    "broke": false,
+    "y": -65,
+    "cal": true,
+    "gx": 7,
+    "gy": -6371,
+    "gz": -21,
+    "cache": 221,
+    "dbg": {
+     "frame": 1786,
+     "rootInF": true,
+     "rootUsed": true,
+     "rootErr": null,
+     "kids": 4,
+     "camInGroup": [
+      -3959232,
+      3348954,
+      3701115
+     ],
+     "sse": 0.0011170966750037473,
+     "gFin": true,
+     "gInvFin": true,
+     "camFin": true,
+     "near": 0.5,
+     "far": 40000,
+     "cams": 1,
+     "res": "430x932",
+     "plugins": "TILES_COMPRESSION_PLUGIN,GOOGLE_CLOUD_AUTH_PLUGIN,m1,g1",
+     "err": 10,
+     "bvHit": true,
+     "planes": [
+      "0.727,0.659,-0.194,1385094.073",
+      "-0.364,-0.928,0.075,1391723.739",
+      "0.613,-0.297,0.732,713972.71",
+      "0.104,-0.235,-0.966,4776399.888",
+      "-0.777,0.576,0.254,-5905196.629",
+      "0.777,-0.576,-0.254,5945196.129"
+     ],
+     "pts": [
+      "-3927576,3317325,3712220",
+      "-3916803,3333012,3709568"
+     ],
+     "obb": {
+      "pts": [
+       "-7645212,-7645212,-7645212",
+       "-7645212,-7645212,7645212"
+      ]
+     },
+     "sphere": null
+    },
+    "attrib": "Google"
+   },
+   "trace": "0/2/21 0/0/11 0/0/9 0/0/6",
+   "secs": 11
+  },
+  {
+   "label": "shibuya-street-low",
+   "info": {
+    "name": "Shibuya Sky entry, 8 people (booked)",
+    "reg": "tokyo"
+   },
+   "real": {
+    "active": true,
+    "failed": false,
+    "errors": 0,
+    "tiles": 6,
+    "offset": -62,
+    "delta": 0,
+    "py": -10.6,
+    "cy": -1.9,
+    "down": 0,
+    "parse": 2,
+    "vis": 6,
+    "act": 70,
+    "used": 130,
+    "inF": 39,
+    "refused": 0,
+    "tfail": 0,
+    "broke": false,
+    "y": -62,
+    "cal": true,
+    "gx": 0,
+    "gy": -6371,
+    "gz": -17,
+    "cache": 223,
+    "dbg": {
+     "frame": 2137,
+     "rootInF": true,
+     "rootUsed": true,
+     "rootErr": null,
+     "kids": 4,
+     "camInGroup": [
+      -3957067,
+      3355534,
+      3697468
+     ],
+     "sse": 0.0011170966750037473,
+     "gFin": true,
+     "gInvFin": true,
+     "camFin": true,
+     "near": 0.5,
+     "far": 40000,
+     "cams": 1,
+     "res": "430x932",
+     "plugins": "TILES_COMPRESSION_PLUGIN,GOOGLE_CLOUD_AUTH_PLUGIN,m1,g1",
+     "err": 10,
+     "bvHit": true,
+     "planes": [
+      "-0.323,-0.937,0.136,1364506.992",
+      "0.458,0.717,-0.525,1348060.356",
+      "-0.637,-0.008,-0.771,358350.897",
+      "0.905,-0.426,0.001,5004984.563",
+      "-0.29,0.47,0.834,-5767635.699",
+      "0.29,-0.47,-0.834,5807635.199"
+     ],
+     "pts": [
+      "-3959695,3349812,3651792",
+      "-3967407,3333471,3658324"
+     ],
+     "obb": {
+      "pts": [
+       "-7645212,-7645212,-7645212",
+       "-7645212,-7645212,7645212"
+      ]
+     },
+     "sphere": null
+    },
+    "attrib": "Google"
+   },
+   "trace": "15/352/17 6/269/42 25/497/60 25/482/72 16/449/82 10/443/80 4/482/74 16/390/74 0/0/9 0/0/7 0/0/3",
+   "secs": 24
+  },
+  {
+   "label": "hakone-owakudani",
+   "info": {
+    "name": "Owakudani: black eggs, Fuji views",
+    "reg": "hakone"
+   },
+   "real": {
+    "active": true,
+    "failed": false,
+    "errors": 0,
+    "tiles": 10,
+    "offset": -699,
+    "delta": 0.1,
+    "py": 376.2,
+    "cy": 408.6,
+    "down": 0,
+    "parse": 0,
+    "vis": 10,
+    "act": 94,
+    "used": 167,
+    "inF": 48,
+    "refused": 0,
+    "tfail": 0,
+    "broke": false,
+    "y": -699,
+    "cal": true,
+    "gx": -1,
+    "gy": -6372,
+    "gz": -19,
+    "cache": 220,
+    "dbg": {
+     "frame": 2638,
+     "rootInF": true,
+     "rootUsed": true,
+     "rootErr": null,
+     "kids": 4,
+     "camInGroup": [
+      -3937530,
+      3420466,
+      3660701
+     ],
+     "sse": 0.0011170966750037473,
+     "gFin": true,
+     "gInvFin": true,
+     "camFin": true,
+     "near": 0.5,
+     "far": 40000,
+     "cams": 1,
+     "res": "430x932",
+     "plugins": "TILES_COMPRESSION_PLUGIN,GOOGLE_CLOUD_AUTH_PLUGIN,m1,g1",
+     "err": 10,
+     "bvHit": true,
+     "planes": [
+      "0.534,0.701,-0.472,1434102.221",
+      "-0.175,-0.94,0.293,1452995.376",
+      "0.821,-0.092,0.564,1481256.436",
+      "-0.11,-0.38,-0.918,4227163.274",
+      "-0.769,0.511,0.384,-6141306.827",
+      "0.769,-0.511,-0.384,6181306.327"
+     ],
+     "pts": [
+      "-3899344,3395292,3666533",
+      "-3892335,3411506,3658974"
+     ],
+     "obb": {
+      "pts": [
+       "-7645212,-7645212,-7645212",
+       "-7645212,-7645212,7645212"
+      ]
+     },
+     "sphere": null
+    },
+    "attrib": "Google"
+   },
+   "trace": "8/3/38 1/0/61 0/12/74 8/11/87 0/19/94 21/2/111 0/0/11 0/0/8 0/0/10",
+   "secs": 21
+  },
+  {
+   "label": "dotonbori-glico",
+   "info": {
+    "name": "Dotonbori, Glico sign",
+    "reg": "osaka"
+   },
+   "real": {
+    "active": true,
+    "failed": false,
+    "errors": 0,
+    "tiles": 11,
+    "offset": -40,
+    "delta": -0.1,
+    "py": -0.8,
+    "cy": 23.5,
+    "down": 0,
+    "parse": 0,
+    "vis": 11,
+    "act": 79,
+    "used": 136,
+    "inF": 48,
+    "refused": 0,
+    "tfail": 0,
+    "broke": false,
+    "y": -40,
+    "cal": true,
+    "gx": 0,
+    "gy": -6371,
+    "gz": -20,
+    "cache": 220,
+    "dbg": {
+     "frame": 3089,
+     "rootInF": true,
+     "rootUsed": true,
+     "rootErr": null,
+     "kids": 4,
+     "camInGroup": [
+      -3745668,
+      3680714,
+      3607775
+     ],
+     "sse": 0.0011170966750037473,
+     "gFin": true,
+     "gInvFin": true,
+     "camFin": true,
+     "near": 0.5,
+     "far": 40000,
+     "cams": 1,
+     "res": "430x932",
+     "plugins": "TILES_COMPRESSION_PLUGIN,GOOGLE_CLOUD_AUTH_PLUGIN,m1,g1",
+     "err": 10,
+     "bvHit": true,
+     "planes": [
+      "-0.698,-0.556,-0.451,1058710.974",
+      "0.833,0.553,0.004,1069790.815",
+      "-0.349,0.726,-0.592,-1845296.104",
+      "0.616,-0.731,-0.292,6053806.956",
+      "-0.289,0.006,0.957,-4517145.09",
+      "0.289,-0.006,-0.957,4557144.59"
+     ],
+     "pts": [
+      "-3737878,3703072,3568211",
+      "-3753008,3692118,3563708"
+     ],
+     "obb": {
+      "pts": [
+       "-7645212,-7645212,-7645212",
+       "-7645212,-7645212,7645212"
+      ]
+     },
+     "sphere": null
+    },
+    "attrib": "Google"
+   },
+   "trace": "0/0/9 0/0/6 0/5/9 0/0/11 0/0/10 0/0/12",
+   "secs": 16
+  },
+  {
+   "label": "dotonbori-night",
+   "info": {
+    "name": "Dotonbori, Glico sign",
+    "reg": "osaka"
+   },
+   "real": {
+    "active": true,
+    "failed": false,
+    "errors": 0,
+    "tiles": 9,
+    "offset": -40,
+    "delta": -0.1,
+    "py": -0.8,
+    "cy": 23.5,
+    "down": 0,
+    "parse": 0,
+    "vis": 9,
+    "act": 89,
+    "used": 156,
+    "inF": 46,
+    "refused": 0,
+    "tfail": 0,
+    "broke": false,
+    "y": -40,
+    "cal": true,
+    "gx": 0,
+    "gy": -6371,
+    "gz": -20,
+    "cache": 221,
+    "dbg": {
+     "frame": 3378,
+     "rootInF": true,
+     "rootUsed": true,
+     "rootErr": null,
+     "kids": 4,
+     "camInGroup": [
+      -3745654,
+      3680739,
+      3607764
+     ],
+     "sse": 0.0011170966750037473,
+     "gFin": true,
+     "gInvFin": true,
+     "camFin": true,
+     "near": 0.5,
+     "far": 40000,
+     "cams": 1,
+     "res": "430x932",
+     "plugins": "TILES_COMPRESSION_PLUGIN,GOOGLE_CLOUD_AUTH_PLUGIN,m1,g1",
+     "err": 10,
+     "bvHit": true,
+     "planes": [
+      "0.108,-0.784,0.611,1084544.4",
+      "-0.17,0.417,-0.893,1047980.13",
+      "-0.932,-0.347,-0.105,-1833453.177",
+      "0.808,-0.379,-0.452,6049917.861",
+      "0.135,0.786,0.603,-4525757.82",
+      "-0.135,-0.786,-0.603,4565757.32"
+     ],
+     "pts": [
+      "-3772827,3655594,3580282",
+      "-3770080,3643726,3595142"
+     ],
+     "obb": {
+      "pts": [
+       "-7645212,-7645212,-7645212",
+       "-7645212,-7645212,7645212"
+      ]
+     },
+     "sphere": null
+    },
+    "attrib": "Google"
+   },
+   "trace": "0/2/9 0/0/12 0/0/12 0/0/13",
+   "secs": 10
+  },
+  {
+   "label": "kiyomizu",
+   "info": {
+    "name": "Kiyomizu-dera",
+    "reg": "kyoto"
+   },
+   "real": {
+    "active": true,
+    "failed": false,
+    "errors": 0,
+    "tiles": 9,
+    "offset": -86,
+    "delta": 0.9,
+    "py": 53.3,
+    "cy": 77.7,
+    "down": 0,
+    "parse": 0,
+    "vis": 9,
+    "act": 85,
+    "used": 151,
+    "inF": 46,
+    "refused": 0,
+    "tfail": 0,
+    "broke": false,
+    "y": -86,
+    "cal": true,
+    "gx": 1,
+    "gy": -6371,
+    "gz": -20,
+    "cache": 220,
+    "dbg": {
+     "frame": 3599,
+     "rootInF": true,
+     "rootUsed": true,
+     "rootErr": null,
+     "kids": 4,
+     "camInGroup": [
+      -3749070,
+      3647876,
+      3637448
+     ],
+     "sse": 0.0011170966750037473,
+     "gFin": true,
+     "gInvFin": true,
+     "camFin": true,
+     "near": 0.5,
+     "far": 40000,
+     "cams": 1,
+     "res": "430x932",
+     "plugins": "TILES_COMPRESSION_PLUGIN,GOOGLE_CLOUD_AUTH_PLUGIN,m1,g1",
+     "err": 10,
+     "bvHit": true,
+     "planes": [
+      "0.877,0.15,0.457,1080933.776",
+      "-0.695,-0.579,-0.427,1059248.723",
+      "-0.211,-0.536,0.817,-1810890.429",
+      "0.571,-0.313,-0.759,6042496.583",
+      "-0.39,0.919,-0.063,-4542153.614",
+      "0.39,-0.919,0.063,4582153.114"
+     ],
+     "pts": [
+      "-3750426,3604911,3654121",
+      "-3734897,3612105,3662853"
+     ],
+     "obb": {
+      "pts": [
+       "-7645212,-7645212,-7645212",
+       "-7645212,-7645212,7645212"
+      ]
+     },
+     "sphere": null
+    },
+    "attrib": "Google"
+   },
+   "trace": "0/0/13 0/0/15 0/0/11",
+   "secs": 9
+  },
+  {
+   "label": "nara-todaiji",
+   "info": {
+    "name": "Todai-ji",
+    "reg": "nara"
+   },
+   "real": {
+    "active": true,
+    "failed": false,
+    "errors": 0,
+    "tiles": 9,
+    "offset": -130,
+    "delta": 0,
+    "py": 9.6,
+    "cy": 33.9,
+    "down": 0,
+    "parse": 0,
+    "vis": 9,
+    "act": 89,
+    "used": 156,
+    "inF": 50,
+    "refused": 0,
+    "tfail": 0,
+    "broke": false,
+    "y": -130,
+    "cal": true,
+    "gx": 0,
+    "gy": -6371,
+    "gz": -20,
+    "cache": 221,
+    "dbg": {
+     "frame": 3923,
+     "rootInF": true,
+     "rootUsed": true,
+     "rootErr": null,
+     "kids": 4,
+     "camInGroup": [
+      -3766599,
+      3657671,
+      3609584
+     ],
+     "sse": 0.0011170966750037473,
+     "gFin": true,
+     "gInvFin": true,
+     "camFin": true,
+     "near": 0.5,
+     "far": 40000,
+     "cams": 1,
+     "res": "430x932",
+     "plugins": "TILES_COMPRESSION_PLUGIN,GOOGLE_CLOUD_AUTH_PLUGIN,m1,g1",
+     "err": 10,
+     "bvHit": true,
+     "planes": [
+      "0.511,0.712,-0.481,1057997.941",
+      "-0.069,-0.862,0.502,1081906.583",
+      "0.55,0.287,0.785,-1811845.753",
+      "0.324,-0.584,-0.744,6042902.29",
+      "-0.946,0.322,-0.044,-4541558.467",
+      "0.946,-0.322,0.044,4581557.967"
+     ],
+     "pts": [
+      "-3728984,3647254,3634129",
+      "-3723247,3662809,3624419"
+     ],
+     "obb": {
+      "pts": [
+       "-7645212,-7645212,-7645212",
+       "-7645212,-7645212,7645212"
+      ]
+     },
+     "sphere": null
+    },
+    "attrib": "Google; Vexcel Imaging US, Inc."
+   },
+   "trace": "0/0/7 0/0/8 0/0/8",
+   "secs": 8
+  },
+  {
+   "label": "osaka-castle",
+   "info": {
+    "name": "Osaka Castle + Gozabune moat boat",
+    "reg": "osaka"
+   },
+   "real": {
+    "active": true,
+    "failed": false,
+    "errors": 0,
+    "tiles": 17,
+    "offset": -40,
+    "delta": 0,
+    "py": 28.9,
+    "cy": 88.1,
+    "down": 0,
+    "parse": 0,
+    "vis": 17,
+    "act": 89,
+    "used": 168,
+    "inF": 66,
+    "refused": 0,
+    "tfail": 0,
+    "broke": false,
+    "y": -40,
+    "cal": true,
+    "gx": 2,
+    "gy": -6371,
+    "gz": -22,
+    "cache": 220,
+    "dbg": {
+     "frame": 4146,
+     "rootInF": true,
+     "rootUsed": true,
+     "rootErr": null,
+     "kids": 4,
+     "camInGroup": [
+      -3746469,
+      3678341,
+      3609466
+     ],
+     "sse": 0.0011170966750037473,
+     "gFin": true,
+     "gInvFin": true,
+     "camFin": true,
+     "near": 0.5,
+     "far": 40000,
+     "cams": 1,
+     "res": "430x932",
+     "plugins": "TILES_COMPRESSION_PLUGIN,GOOGLE_CLOUD_AUTH_PLUGIN,m1,g1",
+     "err": 10,
+     "bvHit": true,
+     "planes": [
+      "-0.54,-0.118,-0.833,1416547.999",
+      "0.852,-0.04,0.523,1449531.659",
+      "0.492,0.679,-0.544,1312546.931",
+      "0.123,-0.99,-0.07,4354315.743",
+      "-0.667,0.337,0.665,-6096307.194",
+      "0.667,-0.337,-0.665,6136306.694"
+     ],
+     "pts": [
+      "-3708592,3684849,3583993",
+      "-3722344,3684078,3570595"
+     ],
+     "obb": {
+      "pts": [
+       "-7645212,-7645212,-7645212",
+       "-7645212,-7645212,7645212"
+      ]
+     },
+     "sphere": null
+    },
+    "attrib": "Google"
+   },
+   "trace": "0/56/31 0/0/41 0/0/33 0/0/18",
+   "secs": 10
+  },
+  {
+   "label": "kabukicho",
+   "info": {
+    "name": "Kabukicho + Golden Gai",
+    "reg": "tokyo"
+   },
+   "real": {
+    "active": true,
+    "failed": false,
+    "errors": 0,
+    "tiles": 9,
+    "offset": -62,
+    "delta": 1.8,
+    "py": 7.5,
+    "cy": 39,
+    "down": 0,
+    "parse": 0,
+    "vis": 9,
+    "act": 133,
+    "used": 223,
+    "inF": 60,
+    "refused": 0,
+    "tfail": 0,
+    "broke": false,
+    "y": -62,
+    "cal": true,
+    "gx": 0,
+    "gy": -6371,
+    "gz": -21,
+    "cache": 220,
+    "dbg": {
+     "frame": 4516,
+     "rootInF": true,
+     "rootUsed": true,
+     "rootErr": null,
+     "kids": 4,
+     "camInGroup": [
+      -3955236,
+      3354055,
+      3700816
+     ],
+     "sse": 0.0011170966750037473,
+     "gFin": true,
+     "gInvFin": true,
+     "camFin": true,
+     "near": 0.5,
+     "far": 40000,
+     "cams": 1,
+     "res": "430x932",
+     "plugins": "TILES_COMPRESSION_PLUGIN,GOOGLE_CLOUD_AUTH_PLUGIN,m1,g1",
+     "err": 10,
+     "bvHit": true,
+     "planes": [
+      "-0.242,-0.945,0.219,1405513.979",
+      "0.399,0.705,-0.587,1385405.61",
+      "-0.627,-0.131,-0.768,798805.681",
+      "0.938,-0.345,0.04,4719449.195",
+      "-0.336,0.515,0.788,-5935388.684",
+      "0.336,-0.515,-0.788,5975388.184"
+     ],
+     "pts": [
+      "-3957001,3344097,3655832",
+      "-3963327,3327794,3663792"
+     ],
+     "obb": {
+      "pts": [
+       "-7645212,-7645212,-7645212",
+       "-7645212,-7645212,7645212"
+      ]
+     },
+     "sphere": null
+    },
+    "attrib": "Google"
+   },
+   "trace": "0/0/8 0/0/4 0/0/7",
+   "secs": 11
+  }
+ ],
+ "logs": []
+}
